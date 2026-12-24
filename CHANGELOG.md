@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-12-24
+
 ### Added
 
 - Preferences for the Web UI and OSC ports and addresses. The Web UI passcode
@@ -44,4 +46,5 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - The windows and settings left over from ShowTrak Server that did nothing here,
   such as Wake on LAN and script editing.
 
-[Unreleased]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.2.0-beta.1...HEAD
+[0.2.0-beta.1]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.1.1...v0.2.0-beta.1

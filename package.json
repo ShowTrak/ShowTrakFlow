@@ -2,7 +2,7 @@
   "name": "showtrak-flow",
   "productName": "ShowTrak Flow",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0-beta.1",
   "description": "Moves groups of guests through the scenes of a show, part of the ShowTrak ecosystem.",
   "main": "dist/boot.js",
   "scripts": {
