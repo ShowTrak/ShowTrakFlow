@@ -1,0 +1,21 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/04-3-discovery-debug.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+.osc-action-card {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.osc-action-title {
+  line-height: 1.2;
+}
+
+.osc-route-path {
+  display: block;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 0.55rem;
+  border-radius: var(--item-r);
+  background: var(--surface-ghost);
+}

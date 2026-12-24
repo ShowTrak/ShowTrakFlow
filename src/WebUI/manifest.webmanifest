@@ -1,20 +1,20 @@
 {
-  "name": "ShowTrak Web UI",
-  "short_name": "ShowTrak",
-  "start_url": "/",
-  "scope": "/",
+  "name": "ShowTrak Flow",
+  "short_name": "Flow",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0c091c",
-  "theme_color": "#1d1a2f",
-  "description": "Mobile-friendly control surface for ShowTrak Flow",
+  "description": "The Web UI of ShowTrak Flow.",
+  "background_color": "#0e0e0f",
+  "theme_color": "#0e0e0f",
   "icons": [
     {
-      "src": "/images/icon.png",
+      "src": "/ui/img/icon-filled.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/images/icon.png",
+      "src": "/ui/img/icon-filled-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

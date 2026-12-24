@@ -2,7 +2,6 @@ ShowTrak Flow is an application for monitoring linear fow for immersive theatre 
 
 There are a few concepts to implement:
 
-
 A "Flow" is a collection of groups in an order, for instance i might have a "Monday" flow which is all the groups with the metadata pre stored for them to prepare a monday show or i might have a "bank holiday" flow for a special case. I should have as many flows as i want, i should be able to re-order them with drag and drop within a flows manager. I should be able to "Load" a flow to load these groups into the queue. Flow should have its own tab in the sidebar.
 
 The queue is a list of groups that are "Upcoming" it should have its own tab in the sidebar. Within here, groups should be able to be edited. Any changes made to groups from this point should not be saved as changes to the flow, just temporary changes to the currently running instance. We want these changes to be persisted accross restarts within the context of the currently running show in order to provide crash recovery however we will eventually need to be able to reset the queue and "Active Show" completely to a blank state where we can reload a flow.

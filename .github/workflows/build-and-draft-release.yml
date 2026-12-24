@@ -1,7 +1,7 @@
 name: Build
 
 run-name: >-
-  Build (${{ github.event_name == 'workflow_dispatch' && (inputs.draft_release && 'Build + Draft Release' || 'Build Only') || 'Build + Draft Release' }})
+  Build (${{ github.event_name == 'workflow_dispatch' && (inputs.release == 'publish' && 'Build + Publish Release' || (inputs.release == 'draft' && 'Build + Draft Release' || 'Build Only')) || 'Build + Draft Release' }})
 
 on:
   workflow_dispatch:
@@ -15,73 +15,146 @@ on:
           - unsigned
           - signed
           - signed-notarized
-      draft_release:
-        description: Create or update a draft GitHub release
+      release:
+        # One choice rather than a pair of booleans: "draft it" and "publish it"
+        # are points on one scale, and as separate flags they could be set to
+        # contradict each other.
+        description: What to do with the built distributables
         required: true
-        default: false
-        type: boolean
+        default: draft
+        type: choice
+        options:
+          # Build only. Artifacts stay on the workflow run.
+          - none
+          # Create/update the release as a draft and upload the assets to it.
+          - draft
+          # As draft, then publish it once every asset has uploaded.
+          - publish
 
 permissions:
   contents: write
 
 jobs:
+  # Nothing is built, let alone released, from a commit CI has not passed. The
+  # release is usually dispatched straight after the push, so this waits for the
+  # CI run on the same commit rather than requiring it to have finished already.
+  ci-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+    steps:
+      - name: Require a green CI run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          deadline=$((SECONDS + 45 * 60))
+          while :; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=50" --jq '.workflow_runs')
+            if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then
+              echo "CI passed for $SHA."
+              exit 0
+            fi
+            if jq -e 'length > 0 and all(.[]; .status == "completed")' <<<"$runs" >/dev/null; then
+              echo "::error::CI did not pass for $SHA; refusing to build a release from it."
+              jq -r '.[] | "  \(.conclusion)  \(.html_url)"' <<<"$runs"
+              exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Timed out waiting for CI on $SHA."
+              exit 1
+            fi
+            echo "Waiting for CI on $SHA..."
+            sleep 30
+          done
+
   release-meta:
+    needs: ci-gate
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      product_name: ${{ steps.version.outputs.product_name }}
       macos_variant: ${{ steps.variant.outputs.macos_variant }}
       variant_label: ${{ steps.variant.outputs.variant_label }}
-      should_draft_release: ${{ steps.variant.outputs.should_draft_release }}
+      release_mode: ${{ steps.variant.outputs.release_mode }}
+      should_release: ${{ steps.variant.outputs.should_release }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Resolve macOS variant
         id: variant
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VARIANT: ${{ inputs.macos_variant }}
-          INPUT_DRAFT_RELEASE: ${{ inputs.draft_release }}
+          INPUT_RELEASE: ${{ inputs.release }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             VARIANT="$INPUT_VARIANT"
-            SHOULD_DRAFT_RELEASE="$INPUT_DRAFT_RELEASE"
+            RELEASE_MODE="$INPUT_RELEASE"
           else
             VARIANT="signed-notarized"
-            SHOULD_DRAFT_RELEASE="true"
+            RELEASE_MODE="draft"
           fi
 
+          case "$RELEASE_MODE" in
+            publish|draft) ;;
+            *) RELEASE_MODE="none" ;;
+          esac
+
+          # This label calls out a build that is NOT the usual one. It no longer
+          # appears in the title -- that is now just the version and the product
+          # -- so it goes in the notes, and only when there is something to say.
           case "$VARIANT" in
             unsigned)
-              LABEL="Unsigned Build & Release"
+              LABEL="Unsigned build: macOS will refuse to open this without an explicit Gatekeeper override."
               ;;
             signed)
-              LABEL="Signed Build & Release"
+              LABEL="Signed but NOT notarized: macOS may still warn on first launch."
               ;;
             *)
               VARIANT="signed-notarized"
-              LABEL="Signed + Notarized Build & Release"
+              LABEL=""
               ;;
           esac
 
-          echo "macos_variant=$VARIANT" >> "$GITHUB_OUTPUT"
-          echo "variant_label=$LABEL" >> "$GITHUB_OUTPUT"
-          echo "should_draft_release=$SHOULD_DRAFT_RELEASE" >> "$GITHUB_OUTPUT"
+          {
+            echo "macos_variant=$VARIANT"
+            echo "variant_label=$LABEL"
+            echo "release_mode=$RELEASE_MODE"
+            echo "should_release=$([ "$RELEASE_MODE" = "none" ] && echo false || echo true)"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Read version from package.json
+      - name: Read version and product name from package.json
         id: version
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          # The release title is the same sentence in every ShowTrak app repo, so
+          # it reads the product out of package.json ("ShowTrak Flow") rather
+          # than hardcoding one and drifting from the others.
+          PRODUCT_NAME=$(node -p "require('./package.json').productName || require('./package.json').name")
+          {
+            echo "version=$VERSION"
+            echo "tag=v$VERSION"
+            echo "product_name=$PRODUCT_NAME"
+          } >> "$GITHUB_OUTPUT"
 
   make:
     needs: release-meta
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Linux is pinned, not ubuntu-latest: sqlite3 is compiled on the runner,
+        # so the Linux packages need the runner's glibc or newer (2.38 on 24.04).
+        # Building on a newer image would stop them running on 24.04 LTS.
+        #
+        # ubuntu-22.04-arm builds the ARM64 Linux packages (Raspberry Pi and other
+        # ARM boards). It is older than the x64 image on purpose: Raspberry Pi OS 12
+        # (Bookworm) has glibc 2.36, so packages built against 24.04's 2.39 would not
+        # load there; 22.04's 2.35 covers Bookworm, Trixie and Ubuntu 22.04+.
+        os: [ubuntu-24.04, ubuntu-22.04-arm, macos-latest, windows-latest]
 
     runs-on: ${{ matrix.os }}
     env:
@@ -89,19 +162,27 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          # shared/ is the ShowTrak-Protocol submodule; premake runs the full
+          # TypeScript build, which needs it present.
+          submodules: recursive
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
+      # rpm for the rpm maker, zip for the zip maker (it runs the zip command),
+      # binutils for readelf in the package check, build-essential to compile
+      # sqlite3 on ARM64 (rebuildConfig in forge.config.ts). The x64 image has
+      # all but rpm; the ARM64 image carries fewer tools, so they are named.
       - name: Install Linux packaging tools
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y rpm
+          sudo apt-get install -y rpm zip binutils build-essential
 
       - name: Install dependencies
         run: npm ci
@@ -244,6 +325,14 @@ jobs:
           rm -f "$RUNNER_TEMP/AuthKey_${{ secrets.APPLE_API_KEY_ID }}.p8"
           security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" || true
 
+      # The ARM64 packages are the Raspberry Pi builds. A native addon for the
+      # wrong machine, or one needing a newer glibc than Raspberry Pi OS has,
+      # packages without complaint and only fails on the Pi, so check every
+      # binary before anything is uploaded (scripts/check-linux-packages.sh).
+      - name: Check the Linux packages
+        if: runner.os == 'Linux'
+        run: bash scripts/check-linux-packages.sh
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -251,19 +340,25 @@ jobs:
           path: out/make/**
           if-no-files-found: error
 
-  draft-release:
+  release:
     needs: [release-meta, make]
-    if: ${{ needs.release-meta.outputs.should_draft_release == 'true' }}
+    if: ${{ needs.release-meta.outputs.should_release == 'true' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ needs.release-meta.outputs.tag }}
       RELEASE_VERSION: ${{ needs.release-meta.outputs.version }}
+      RELEASE_PRODUCT_NAME: ${{ needs.release-meta.outputs.product_name }}
       RELEASE_VARIANT_LABEL: ${{ needs.release-meta.outputs.variant_label }}
+      RELEASE_MODE: ${{ needs.release-meta.outputs.release_mode }}
       RELEASE_REPO: ${{ github.repository }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          # Full history + tags: the changelog below is derived from the commits
+          # since the previous release tag, and a shallow clone has neither.
+          fetch-depth: 0
 
       - name: Download artifacts
         uses: actions/download-artifact@v8
@@ -363,19 +458,95 @@ jobs:
           console.log(`Generated ${outputPath} for ${zipName}`);
           NODE
 
+      # Notes are built from the commits since the previous release rather than
+      # from GitHub's generated notes: those are assembled from merged pull
+      # requests, and this repo commits to main directly, so they would come out
+      # empty. The commit subjects are the changelog.
+      - name: Build release notes
+        run: |
+          # The tag for THIS release is excluded: on a re-run it already exists
+          # and points at HEAD, which would otherwise make the range empty.
+          # A stable release skips pre-release tags: its notes should cover
+          # everything since the last stable release, not since its own final
+          # beta (which would leave nothing but the release commit).
+          PREVIOUS_TAG=$(git tag --list 'v*' --sort=-v:refname \
+            | grep -vFx "$RELEASE_TAG" \
+            | { case "$RELEASE_TAG" in *-*) cat ;; *) grep -vF -e '-' ;; esac; } \
+            | head -n 1)
+
+          if [ -n "$PREVIOUS_TAG" ]; then
+            echo "Changelog range: ${PREVIOUS_TAG}..HEAD"
+            RANGE="${PREVIOUS_TAG}..HEAD"
+          else
+            echo "No previous tag found; using full history."
+            RANGE="HEAD"
+          fi
+
+          # Subjects only, newest first, minus the merges and the version-bump
+          # commit itself -- "Release 2.0.0" says nothing in the changelog of
+          # release 2.0.0.
+          CHANGES=$(git log --no-merges --pretty=format:'- %s' "$RANGE" \
+            | grep -vE '^- Release [0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
+            || true)
+
+          {
+            if [ -n "$RELEASE_VARIANT_LABEL" ]; then
+              echo "> [!WARNING]"
+              echo "> ${RELEASE_VARIANT_LABEL}"
+              echo
+            fi
+
+            echo "## Changes"
+            echo
+            if [ -n "$CHANGES" ]; then
+              echo "$CHANGES"
+            else
+              echo "- No changes recorded since ${PREVIOUS_TAG:-the start of the project}."
+            fi
+
+            if [ -n "$PREVIOUS_TAG" ]; then
+              echo
+              echo "**Full changelog**: https://github.com/${RELEASE_REPO}/compare/${PREVIOUS_TAG}...${RELEASE_TAG}"
+            fi
+          } > release-notes.md
+
+          echo "--- release notes ---"
+          cat release-notes.md
+
       - name: Create or update draft release
         run: |
-          TITLE="v${RELEASE_VERSION} - Showtrak Flow (${RELEASE_VARIANT_LABEL})"
-          NOTES="${RELEASE_VARIANT_LABEL} for ShowTrak Flow v${RELEASE_VERSION}."
+          TITLE="v${RELEASE_VERSION} - ${RELEASE_PRODUCT_NAME}"
 
+          # A version with a pre-release part (2.0.0-beta.1) is a GitHub
+          # pre-release: only Beta update channels and deliberate deploys pick
+          # it up, never GitHub's "latest" (which every stable install follows).
+          PRERELEASE_FLAG=""
+          case "$RELEASE_VERSION" in *-*) PRERELEASE_FLAG="--prerelease" ;; esac
+
+          # A NEW release is always created as a draft, whatever the mode: the
+          # assets upload in the next step, and a release published before them
+          # is a release people can download with nothing in it.
+          #
+          # An EXISTING one keeps whatever it already is. Rebuilding a version
+          # that is already out -- to replace a bad asset, say -- must not yank
+          # it back to draft behind the backs of everyone it is offered to.
           if gh release view "$RELEASE_TAG" --repo "$RELEASE_REPO" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --repo "$RELEASE_REPO" --draft --title "$TITLE" --notes "$NOTES"
+            IS_DRAFT=$(gh release view "$RELEASE_TAG" --repo "$RELEASE_REPO" --json isDraft -q .isDraft)
+            if [ "$IS_DRAFT" = "true" ]; then
+              gh release edit "$RELEASE_TAG" --repo "$RELEASE_REPO" --draft $PRERELEASE_FLAG --target "$GITHUB_SHA" --title "$TITLE" --notes-file release-notes.md
+            else
+              echo "Release ${RELEASE_TAG} is already published; updating it in place."
+              gh release edit "$RELEASE_TAG" --repo "$RELEASE_REPO" --title "$TITLE" --notes-file release-notes.md
+            fi
           else
             if git ls-remote --exit-code --tags "https://github.com/${RELEASE_REPO}" "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
-              gh release create "$RELEASE_TAG" --repo "$RELEASE_REPO" --verify-tag --draft --title "$TITLE" --notes "$NOTES"
+              gh release create "$RELEASE_TAG" --repo "$RELEASE_REPO" --verify-tag --draft $PRERELEASE_FLAG --title "$TITLE" --notes-file release-notes.md
             else
-              echo "Tag ${RELEASE_TAG} does not exist yet; creating it from current commit via release creation."
-              gh release create "$RELEASE_TAG" --repo "$RELEASE_REPO" --draft --title "$TITLE" --notes "$NOTES"
+              echo "Tag ${RELEASE_TAG} does not exist yet; it is created at the built commit when the release is published."
+              # --target is the commit this run built: without it the tag is
+              # created on the default branch, which is only right when the
+              # release was built from main (not for a beta branch).
+              gh release create "$RELEASE_TAG" --repo "$RELEASE_REPO" --draft $PRERELEASE_FLAG --target "$GITHUB_SHA" --title "$TITLE" --notes-file release-notes.md
             fi
           fi
 
@@ -387,15 +558,25 @@ jobs:
             exit 1
           fi
 
+          # De-duplicated by the name the asset will have ONCE UPLOADED, not by
+          # its filename: GitHub rewrites spaces to dots, so "ShowTrak
+          # Flow-darwin-arm64-2.0.0.zip" (what forge produces) and
+          # "ShowTrak.Flow-darwin-arm64-2.0.0.zip" (the legacy-name alias the
+          # manifest step copies alongside it) are two files that land on one
+          # asset. Uploading both means the second either collides with the
+          # first or, under --clobber, deletes an asset the first one had
+          # already deleted and 404s. They are byte-identical copies, so the
+          # first one through wins and the other is skipped.
           declare -A SEEN
           UPLOAD_FILES=()
           for file in "${FILES[@]}"; do
             name=$(basename "$file")
-            if [[ -n "${SEEN[$name]:-}" ]]; then
-              echo "Skipping duplicate asset basename: $name ($file)"
+            asset_name="${name// /.}"
+            if [[ -n "${SEEN[$asset_name]:-}" ]]; then
+              echo "Skipping duplicate asset name: $asset_name ($file)"
               continue
             fi
-            SEEN[$name]=1
+            SEEN[$asset_name]=1
             UPLOAD_FILES+=("$file")
           done
 
@@ -405,8 +586,23 @@ jobs:
           fi
 
           echo "Uploading ${#UPLOAD_FILES[@]} release assets to ${RELEASE_REPO}:${RELEASE_TAG}"
-          for file in "${UPLOAD_FILES[@]}"; do
-            name=$(basename "$file")
-            gh release delete-asset "$RELEASE_TAG" "$name" --repo "$RELEASE_REPO" --yes >/dev/null 2>&1 || true
-            gh release upload "$RELEASE_TAG" "$file" --repo "$RELEASE_REPO"
-          done
+          # --clobber rather than delete-then-upload: GitHub rewrites spaces in
+          # an asset name to dots, so deleting by the file's own basename never
+          # matched what was actually stored ("ShowTrak Flow-2.0.0 Setup.exe"
+          # against "ShowTrak.Flow-2.0.0.Setup.exe"), and the upload that
+          # followed collided with the asset the delete had just failed to
+          # remove. Only ever hit on a re-run, which is when it matters most.
+          gh release upload "$RELEASE_TAG" "${UPLOAD_FILES[@]}" --repo "$RELEASE_REPO" --clobber
+
+      # Last step on purpose. Everything above can be re-run against a draft
+      # nobody has seen; this is the one that makes it public, so it only
+      # happens once every asset is actually on the release.
+      - name: Publish release
+        if: ${{ env.RELEASE_MODE == 'publish' }}
+        run: |
+          # A pre-release is published as one and is never made "latest".
+          case "$RELEASE_VERSION" in
+            *-*) gh release edit "$RELEASE_TAG" --repo "$RELEASE_REPO" --draft=false --prerelease --latest=false ;;
+            *) gh release edit "$RELEASE_TAG" --repo "$RELEASE_REPO" --draft=false --latest ;;
+          esac
+          echo "Published https://github.com/${RELEASE_REPO}/releases/tag/${RELEASE_TAG}"

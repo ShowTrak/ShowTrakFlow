@@ -1,0 +1,217 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/02-1-bar-buttons.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Settings (cog) and show file buttons */
+#NAVBAR_CORE_BUTTON.settings-btn,
+#FILE_MENU_BUTTON.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    transform 120ms ease;
+}
+
+#SETTINGS_MENU_DROPDOWN .dropdown-toggle::after,
+#FILE_MENU_DROPDOWN .dropdown-toggle::after {
+  display: none;
+}
+
+#SETTINGS_MENU.dropdown-menu,
+#FILE_MENU.dropdown-menu {
+  --ctl-r: var(--menu-item-r);
+  min-width: 240px;
+  border: 0;
+  border-radius: var(--menu-r);
+  background: rgb(var(--surface-2-rgb) / 0.98);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: var(--menu-pad);
+  /* These menus open from the bottom bar. Capped to the space above it so Popper
+     can always flip them upward; a menu taller than the window would otherwise
+     open downward, off-screen, and look like the button does nothing. */
+  max-height: calc(100vh - var(--bottom-bar-height) - 24px);
+  overflow-y: auto;
+}
+
+#SETTINGS_MENU .dropdown-item,
+#FILE_MENU .dropdown-item {
+  color: var(--text-strong);
+  border-radius: var(--menu-item-r);
+  font-size: var(--fs-md);
+  padding: 0.45rem 0.6rem;
+}
+
+#SETTINGS_MENU .dropdown-item,
+#FILE_MENU .dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+#SETTINGS_MENU .dropdown-item .menu-shortcut,
+#FILE_MENU .dropdown-item .menu-shortcut {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+#SETTINGS_MENU .dropdown-item:hover,
+#SETTINGS_MENU .dropdown-item:focus,
+#FILE_MENU .dropdown-item:hover,
+#FILE_MENU .dropdown-item:focus {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+#SETTINGS_MENU .dropdown-header,
+#FILE_MENU .dropdown-header {
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.35rem 0.6rem 0.15rem;
+}
+
+#SETTINGS_MENU .dropdown-divider,
+#FILE_MENU .dropdown-divider {
+  border-top-color: var(--border-default);
+  margin: 0.3rem 0.2rem;
+}
+
+#SETTINGS_MENU .dropdown-item.text-danger {
+  color: var(--danger-text) !important;
+}
+
+#SETTINGS_MENU .dropdown-item.text-danger:hover,
+#SETTINGS_MENU .dropdown-item.text-danger:focus {
+  background: rgb(var(--danger-text-rgb) / 0.15);
+  color: var(--danger-text-hover) !important;
+}
+
+#NAVBAR_CORE_BUTTON.settings-btn:hover,
+#FILE_MENU_BUTTON.settings-btn:hover {
+  color: #fff;
+}
+
+#NAVBAR_CORE_BUTTON.settings-btn .bi,
+#FILE_MENU_BUTTON.settings-btn .bi {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Alerts button next to settings */
+#ALERTS_BUTTON.alerts-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary); /* grey by default */
+  cursor: pointer;
+}
+
+#ALERTS_BUTTON .bi {
+  font-size: 18px;
+  line-height: 1;
+}
+
+#ALERTS_BUTTON .alerts-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--radius-pill);
+  background: var(--status-graph-degraded);
+  color: #111;
+  font-size: var(--fs-3xs);
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+/* The pulse is a ring growing out from the icon to 8px and fading as it goes.
+   It runs for as long as any alert is undismissed, which is often the whole
+   show, so it is a pseudo-element animated by transform and opacity, which the
+   compositor runs on its own, rather than an animated box-shadow, which had the
+   page repainted every frame. The ring sits at its full reach (8px out) and is
+   scaled down to the icon's edge: the growth follows the old spread exactly
+   (same keyframes, same easing), and the fade is the old ring's thickness times
+   its alpha, sampled, so it reads as the same amount of colour at each moment. */
+@keyframes pulse-ring-grow {
+  0% {
+    transform: scale(0.53);
+  }
+  70%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse-ring-fade {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.24;
+  }
+  14% {
+    opacity: 0.6;
+  }
+  22% {
+    opacity: 0.62;
+  }
+  30% {
+    opacity: 0.47;
+  }
+  39% {
+    opacity: 0.27;
+  }
+  47% {
+    opacity: 0.16;
+  }
+  55% {
+    opacity: 0.06;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+#ALERTS_BUTTON.has-alerts .bi {
+  position: relative;
+  color: rgb(var(--warning-soft-rgb));
+}
+
+#ALERTS_BUTTON.has-alerts .bi::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--pulse-ring-colour);
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    pulse-ring-grow 1.8s infinite,
+    pulse-ring-fade 1.8s linear infinite;
+}
+
+#ALERTS_BUTTON.has-alerts .bi::after {
+  --pulse-ring-colour: rgb(var(--status-graph-degraded-rgb) / 0.55);
+}

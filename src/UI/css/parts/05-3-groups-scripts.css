@@ -1,0 +1,175 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/05-3-groups-scripts.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+.script-manager-chevron {
+  font-size: var(--fs-lg);
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.script-manager-grip {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-subtle);
+  cursor: grab;
+  font-size: 1.1rem;
+  padding-top: 1px;
+}
+
+.script-manager-grip:active {
+  cursor: grabbing;
+}
+
+/* Script icon badge, tinted with the script's accent colour */
+.script-manager-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  /* Sits in its row's padding. */
+  border-radius: var(--item-r);
+  font-size: 1.05rem;
+  color: var(--script-accent, var(--text-secondary));
+  background: color-mix(in srgb, var(--script-accent, #7f8c8d) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--script-accent, #7f8c8d) 32%, transparent);
+}
+
+/* Tinted at rest so the button stands off the modal surface without a border;
+   hover deepens the same tint. */
+.script-manager-create-btn {
+  background: rgb(var(--success-text-rgb) / 0.1);
+  border: none;
+  color: rgb(var(--success-text-rgb) / 0.9);
+  font-size: 1rem;
+  padding: 4px 8px;
+  border-radius: var(--ctl-r);
+  transition:
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.script-manager-create-btn:hover {
+  color: var(--success-text);
+  background: rgb(var(--success-text-rgb) / 0.2);
+}
+
+/* Colour swatch picker */
+.script-manager-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+  flex: 0 0 30px;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.script-manager-swatch:hover {
+  transform: scale(1.15);
+}
+
+.script-manager-swatch.selected {
+  border-color: #fff;
+  transform: scale(1.1);
+}
+
+/* "No colour" swatch: an empty ring crossed by a diagonal slash. */
+.script-manager-swatch.group-colour-none {
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      rgba(255, 255, 255, 0.45) calc(50% - 1px),
+      rgba(255, 255, 255, 0.45) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Script editor icon field preview swatch (clickable to open the picker) */
+.script-manager-icon-preview {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border: 0;
+  border-radius: var(--ctl-r);
+  background-color: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease;
+}
+
+.script-manager-icon-preview:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+  transform: scale(1.05);
+}
+
+/* Reusable icon picker grid + tiles */
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-auto-rows: 84px;
+  gap: 8px;
+  max-height: 52vh;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
+  align-content: start;
+}
+
+.icon-picker-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: var(--inner-r);
+  background-color: var(--surface-ghost);
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.icon-picker-tile i {
+  font-size: 1.7rem;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.icon-picker-tile-label {
+  font-size: var(--fs-xs);
+  line-height: 1.1;
+  max-width: 100%;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.icon-picker-tile:hover {
+  background-color: var(--surface-ghost-hover);
+  transform: translateY(-1px);
+}
+
+.icon-picker-tile.selected {
+  border-color: #fff;
+  background-color: rgba(255, 255, 255, 0.12);
+}

@@ -1,0 +1,148 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/02-4-modal-panes.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Shared modal titlebar: back button + centred title + close button. The row
+   stretches its children, so the back/close buttons automatically match the
+   height of the (taller) title box without any per-panel sizing. */
+.st-modal-header-btn {
+  flex: 0 0 auto;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* A title that is a name (a client, a monitor, a check) can be any length: it
+   is cut off with an ellipsis so the close button stays inside the dialog. */
+.st-modal-header-title {
+  min-width: 0;
+}
+
+.st-modal-header-title h6 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Light ghost background, used for modal section headings */
+.bg-ghost-light {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Reusable segmented toggle: a pill container with an inset dark track and a
+   raised, brighter "active" segment. Used by the OSC/HTTP reference switch and
+   the bottom-bar SHOW/EDIT switch. Mark the selected button with `.is-active`. */
+.st-segmented-toggle {
+  --st-seg-pad: 0.15rem;
+  display: inline-flex;
+  padding: var(--st-seg-pad);
+  /* The tray is a control (--ctl-r); its segments sit concentric in it, as
+     in ShowTrak Portal. */
+  border-radius: var(--ctl-r);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.st-segmented-toggle-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.85rem;
+  border-radius: calc(var(--ctl-r) - var(--st-seg-pad));
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.st-segmented-toggle-btn:hover:not(:disabled) {
+  color: var(--text-strong);
+}
+
+.st-segmented-toggle-btn.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.st-segmented-toggle-btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+/* Settings modal: two-pane layout with a tab rail on the left and the active
+   category's settings on the right, one category shown at a time as in the
+   Client Info modal. The header stays pinned at the top; the rail and content
+   each scroll independently, and a fixed height stops the dialog resizing as
+   tabs are switched. */
+#SHOWTRAK_MODAL_SETTINGS .modal-body {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  overflow: hidden;
+}
+
+#SHOWTRAK_MODAL_SETTINGS .modal-body.is-tabbed {
+  height: min(85vh, 46rem);
+}
+
+.settings-layout {
+  display: flex;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  text-align: left;
+}
+
+.settings-nav {
+  flex: 0 0 12rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.settings-nav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  /* Sits straight in the modal's padding. */
+  border-radius: var(--inner-r);
+  padding: 0.5rem 0.7rem;
+  font-size: var(--fs-lg);
+  color: var(--text-muted);
+  background-color: var(--surface-ghost);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.settings-nav-item:hover {
+  background-color: var(--surface-ghost-hover);
+  color: var(--text-strong);
+}
+
+.settings-nav-item.active {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.settings-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+/* The sections are .d-grid, whose display is !important. */
+.settings-content .settings-section.is-inactive-tab {
+  display: none !important;
+}

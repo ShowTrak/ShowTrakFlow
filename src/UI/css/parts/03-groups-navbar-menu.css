@@ -1,0 +1,96 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/03-groups-navbar-menu.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+.progress {
+  height: 3px !important;
+  border-radius: var(--radius-xs);
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* removed old floating cog styles */
+@keyframes spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* The show file's name is whatever the file was called: a long one is cut off
+   rather than running under the window buttons at either end of the bar. */
+#APPLICATION_NAVBAR_FILE {
+  color: var(--text-soft);
+  font-weight: 600;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#APPLICATION_NAVBAR_LOGO,
+#APPLICATION_NAVBAR_TITLE {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Hide entirely when no file is open so the flex gap does not leave a space. */
+#APPLICATION_NAVBAR_FILE:empty {
+  display: none;
+}
+
+#APPLICATION_NAVBAR_FILE:not(:empty)::before {
+  content: '•';
+  margin-right: 0.75rem;
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+#SHOWTRAK_CONTEXT_MENU {
+  display: none;
+  position: fixed;
+  z-index: var(--z-context-menu);
+  background: var(--menu-bg) !important;
+  color: white;
+  border: 0 !important;
+  border-radius: var(--menu-r);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: var(--menu-pad);
+  /* As wide as its longest entry, up to this: a script with a very long name
+     is cut off with an ellipsis (.context-title) rather than stretching the
+     menu off the window. */
+  max-width: min(24rem, calc(100vw - 16px));
+  max-height: min(70vh, 460px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+}
+
+#SHOWTRAK_CONTEXT_MENU::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* Thin, muted divider between flat rows. Bootstrap paints <hr> via its
+   background-color (currentColor) with opacity, not a border, so we override
+   the background directly and neutralise the border/opacity to hit the exact
+   colour. */
+#SHOWTRAK_CONTEXT_MENU hr {
+  margin: 0.3rem 0.2rem;
+  height: 1px;
+  border: 0;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: transparent;
+  opacity: 1;
+}
+
+#APPLICATION_NAVBAR_LOGO {
+  width: 18px;
+  height: 18px;
+}

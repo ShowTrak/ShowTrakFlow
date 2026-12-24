@@ -1,0 +1,174 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/03-widgets.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Custom Scrollbar Styles: the app's own surfaces, not a neutral grey. */
+::-webkit-scrollbar {
+  width: 8px;
+  background: var(--surface-0);
+  border-radius: var(--radius-xl);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: var(--radius-lg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--surface-3) 82%, #ffffff);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--surface-0);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) var(--surface-0);
+}
+
+/* No visual overlay change for EDIT mode */
+body.mode-edit #APPLICATION_CONTAINER {
+  background: var(--app-bg-gradient) !important;
+}
+
+/* Fields: solid, borderless, a shade per state (tokens in 01-base.css). The
+   !importants outrank the bg-* / border-0 utilities fields still carry. */
+.form-control,
+.form-select {
+  background-color: var(--field-bg) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: var(--ctl-r) !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease;
+}
+
+.form-control:hover,
+.form-select:hover {
+  background-color: var(--field-bg-hover) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  color: white !important;
+  background-color: var(--field-bg-focus) !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  background-color: var(--field-bg-invalid) !important;
+}
+
+.form-control:disabled,
+.form-control.disabled,
+.form-control[readonly],
+.form-select:disabled {
+  background-color: var(--field-bg-disabled) !important;
+  color: var(--text-soft) !important;
+  opacity: 1;
+}
+
+.form-control::placeholder {
+  color: var(--text-faint);
+}
+
+/* A control that is not itself a field (a range slider under its label, a
+   toggle row) boxed to sit among fields: the same radius and the same shade
+   per state, so it reads as one of them in Edit mode and in Show mode alike. */
+.field-box {
+  background-color: var(--field-bg);
+  border-radius: var(--ctl-r);
+  transition: background-color 150ms ease;
+}
+
+.field-box:hover {
+  background-color: var(--field-bg-hover);
+}
+
+.field-box:focus-within {
+  background-color: var(--field-bg-focus);
+}
+
+.field-box:has(input:disabled) {
+  background-color: var(--field-bg-disabled);
+  color: var(--text-soft);
+}
+
+/* 3D keyboard key styling for <kbd> elements */
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.12rem 0.4rem;
+  margin: 0 0.05rem;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.85em;
+  line-height: 1.1;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.05),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* Enhanced select styling to match dark UI and increase padding */
+.form-select {
+  -webkit-appearance: none;
+  appearance: none;
+  /* keep Bootstrap's default vertical/left padding to avoid clipping; only expand right for the arrow */
+  padding-right: 2rem !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23ffffff' viewBox='0 0 16 16'><path d='M1.5 5.5 8 12l6.5-6.5-1-1L8 10 2.5 4.5z'/></svg>");
+  background-repeat: no-repeat !important;
+  background-position: right 0.6rem center !important;
+  background-size: 0.9rem !important;
+}
+
+.form-select.form-select-sm {
+  /* small size: only reserve arrow space on the right */
+  padding-right: 1.8rem !important;
+  background-position: right 0.5rem center !important;
+  background-size: 0.85rem !important;
+}
+
+/* Dropdown list colors (Chromium/Electron supports styling option background) */
+select.form-select option,
+select.form-select optgroup {
+  background-color: var(--surface-2);
+  color: #ffffff;
+}
+
+/* Remove outlines/shadows from buttons everywhere (including Bootstrap btn-check patterns) */
+.btn,
+.btn:hover,
+.btn:focus,
+.btn:focus-visible,
+.btn:active,
+.btn:active:focus,
+.modal .btn,
+.modal .btn:hover,
+.modal .btn:focus,
+.modal .btn:focus-visible,
+.modal .btn:active,
+.modal .btn:active:focus,
+a.btn,
+a.btn:focus,
+button.btn,
+button.btn:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* --- Network interfaces (client info modal) ------------------------------ */
+/* Cards and conditions reuse the audio card's classes; only what an address
+   needs differently lives here. */
+.SHOWTRAK_NET_ADDRESS {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

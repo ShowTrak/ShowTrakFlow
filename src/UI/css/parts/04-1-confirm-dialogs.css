@@ -1,0 +1,60 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/04-1-confirm-dialogs.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Compact bottom-center confirmation toast */
+#SHOWTRAK_CONFIRM_TOAST.confirm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-bar-height) + 12px); /* sit above bottom bar */
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  width: min(560px, calc(100vw - 20px));
+  background: var(--surface-3);
+  border: 0;
+  /* Its buttons sit about 10px in from its edge. */
+  --ctl-r: var(--item-r);
+  border-radius: calc(var(--item-r) + 10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#SHOWTRAK_CONFIRM_TOAST .confirm-toast-body {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+#SHOWTRAK_CONFIRM_TOAST .confirm-toast-msg {
+  font-size: var(--fs-md);
+  line-height: 1.3;
+  color: var(--text-strong);
+}
+
+#SHOWTRAK_CONFIRM_TOAST .confirm-toast-actions {
+  display: flex;
+  gap: 8px;
+}
+
+#SHOWTRAK_CONFIRM_TOAST .btn {
+  padding: 4px 10px;
+}
+
+#SHOWTRAK_CONFIRM_TOAST .btn:focus,
+#SHOWTRAK_CONFIRM_TOAST .btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18) !important;
+}
+
+#SHOWTRAK_CONFIRM_TOAST #CONFIRM_TOAST_CONFIRM:focus,
+#SHOWTRAK_CONFIRM_TOAST #CONFIRM_TOAST_CONFIRM:focus-visible {
+  outline-color: rgb(var(--danger-rgb) / 0.95) !important;
+  box-shadow: 0 0 0 3px rgb(var(--danger-rgb) / 0.35) !important;
+}

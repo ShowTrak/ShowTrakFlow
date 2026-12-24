@@ -1,0 +1,415 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/03-layout.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+.modal-dialog {
+  padding-top: 2rem !important;
+}
+
+/* Single shared modal surface for every modal in the app, as in ShowTrak
+   Portal: every pop-up is a panel. Panel corners and padding, no border; a
+   soft shadow lifts it off the page. What sits straight in its padding (title
+   bars, tab rails, rows, buttons, fields) takes the inner radius, so its
+   corners run concentric with the modal's. Sizes still vary per modal via
+   .modal-dialog. */
+.modal-content {
+  border: 0 !important;
+  background: var(--surface-1) !important;
+  color: white;
+  border-radius: var(--panel-r) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5) !important;
+}
+
+.modal-body {
+  color: white;
+  display: grid;
+  /* One column, exactly as wide as the dialog. The default (auto) column grows
+     with the longest unbroken name, address or value inside it, which pushes
+     the title bar and its close button out of the dialog. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: var(--panel-pad);
+  /* Such a value wraps wherever it has to rather than running on. */
+  overflow-wrap: anywhere;
+}
+
+/* The same for the one-column list grids (Bootstrap's .d-grid) inside a
+   dialog. :where() gives this no specificity, so a grid that sets its own
+   columns always wins. */
+:where(.modal-body .d-grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Outside a dialog, the same wrapping for whatever a tray or a toast names. */
+#ALERTS_TRAY,
+#ALERTS_TOAST_HOST,
+#SHOWTRAK_CONFIRM_TOAST {
+  overflow-wrap: anywhere;
+}
+
+/* Every modal dims and blurs the page behind it, like ShowTrak Portal. The
+   tint lives in the colour rather than the backdrop's opacity, so the blur
+   is not faded with it; Bootstrap's fade-in still works. */
+.modal-backdrop {
+  background-color: rgb(var(--surface-0-rgb) / 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.modal-backdrop.show {
+  opacity: 1;
+}
+
+.SHOWTRAK_MODEL_CORE_LOGO {
+  width: 256px;
+  height: 256px;
+  border-radius: 1.5rem;
+}
+
+/* About modal inherits the shared .modal-content surface; only its body needs
+   custom spacing. */
+.SHOWTRAK_ABOUT_MODAL_BODY {
+  gap: 0.75rem;
+}
+
+.SHOWTRAK_ABOUT_TITLE {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.SHOWTRAK_ABOUT_VERSION {
+  color: var(--text-secondary);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+
+.SHOWTRAK_ABOUT_CARD {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 0 !important;
+}
+
+.SHOWTRAK_ABOUT_CARD .card-body {
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.SHOWTRAK_ABOUT_WEBSITE_BTN {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  padding: 0.55rem 0.9rem;
+}
+
+.SHOWTRAK_ABOUT_UPDATE_BODY {
+  font-size: var(--fs-xl);
+}
+
+/* ---- Software Update modal ---------------------------------------------- */
+.SHOWTRAK_APP_UPDATE_HERO {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Icon area: a tinted circle with a determinate progress ring sitting on its
+   border. The ring is always in the DOM (absolutely positioned) so toggling it
+   never shifts layout; it just fades in while a download is in progress. */
+.SHOWTRAK_APP_UPDATE_ICON_WRAP {
+  position: relative;
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+}
+
+.SHOWTRAK_APP_UPDATE_ICON {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(var(--info-cyan-rgb) / 0.14);
+  color: var(--info-cyan);
+  font-size: 1.4rem;
+}
+
+.SHOWTRAK_APP_UPDATE_RING {
+  position: absolute;
+  inset: 0;
+  width: 3rem;
+  height: 3rem;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: var(--z-base);
+}
+
+.SHOWTRAK_APP_UPDATE_ICON_WRAP.has-progress .SHOWTRAK_APP_UPDATE_RING {
+  opacity: 1;
+}
+
+.SHOWTRAK_APP_UPDATE_RING_TRACK {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 3;
+}
+
+.SHOWTRAK_APP_UPDATE_RING_BAR {
+  fill: none;
+  stroke: var(--info-cyan);
+  stroke-width: 3;
+  stroke-linecap: round;
+  /* dasharray = circumference (2·π·r, r=22). Offset is driven from JS. */
+  stroke-dasharray: 138.23;
+  stroke-dashoffset: 138.23;
+  transition: stroke-dashoffset 0.25s ease;
+}
+
+.SHOWTRAK_APP_UPDATE_STATUS {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.SHOWTRAK_APP_UPDATE_VERSION_BADGE {
+  background: rgb(var(--info-cyan-rgb) / 0.18);
+  color: var(--info-cyan);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.SHOWTRAK_APP_UPDATE_SPIN {
+  animation: spin 1.4s linear infinite;
+}
+
+/* Floating download progress, shown while an update downloads with the modal
+   closed. Bottom-right so it stays clear of the centred identify banner and
+   confirmation toast; clicking it reopens the modal. */
+#APP_UPDATE_FLOAT {
+  position: fixed;
+  right: 12px;
+  bottom: calc(var(--bottom-bar-height) + 12px);
+  z-index: var(--z-toast);
+  width: min(320px, calc(100vw - 24px));
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--surface-3);
+  border: 0;
+  /* The same shape as the toasts. */
+  border-radius: calc(var(--item-r) + 10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+#APP_UPDATE_FLOAT.d-none {
+  display: none;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-title .bi {
+  color: var(--info-cyan);
+  margin-right: 4px;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-version {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(var(--info-cyan-rgb) / 0.18);
+  color: var(--info-cyan);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-version:empty {
+  display: none;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-track {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--info-cyan);
+  transition: width 0.25s ease;
+}
+
+/* Before the first progress tick: a sliding sliver instead of an empty bar. */
+#APP_UPDATE_FLOAT .app-update-float-bar.is-indeterminate {
+  width: 30%;
+  animation: app-update-float-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes app-update-float-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+#APP_UPDATE_FLOAT .app-update-float-detail {
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+
+/* Changelog: rendered release notes styled as readable prose rather than the
+   old pre-wrapped raw block. */
+.SHOWTRAK_APP_UPDATE_CHANGELOG {
+  max-height: 320px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG > *:first-child {
+  margin-top: 0;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG > *:last-child {
+  margin-bottom: 0;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG h1,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h2,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h3,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h4,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h5,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h6 {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: #fff;
+  margin: 1rem 0 0.4rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG p {
+  margin: 0 0 0.6rem;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG ul,
+.SHOWTRAK_APP_UPDATE_CHANGELOG ol {
+  margin: 0 0 0.6rem;
+  padding-left: 1.25rem;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG li {
+  margin-bottom: 0.25rem;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG a {
+  color: var(--info-cyan);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG code {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-md);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG pre {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  overflow: auto;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG pre code {
+  background: none;
+  padding: 0;
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCIES_LIST {
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.22);
+  /* Sits in an About card's padding. */
+  border-radius: var(--item-r);
+  padding: 0.6rem;
+  font-size: var(--fs-lg);
+  line-height: 1.4;
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCY_ITEM {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCY_ITEM:last-child {
+  border-bottom: 0;
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCY_NAME {
+  color: var(--text-strong);
+  word-break: break-word;
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCY_VERSION {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCY_GROUP {
+  margin-bottom: 0.65rem;
+}
+
+.SHOWTRAK_ABOUT_DEPENDENCY_GROUP:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 576px) {
+  .SHOWTRAK_ABOUT_MODAL_BODY {
+    padding: 1rem;
+  }
+
+  .SHOWTRAK_ABOUT_TITLE {
+    font-size: 1.2rem;
+  }
+
+  .SHOWTRAK_ABOUT_VERSION {
+    font-size: var(--fs-lg);
+  }
+
+  .SHOWTRAK_ABOUT_CARD .card-body {
+    font-size: var(--fs-xl);
+  }
+
+  .SHOWTRAK_ABOUT_DEPENDENCIES_LIST {
+    max-height: 180px;
+    font-size: var(--fs-md);
+  }
+}
+
+small,
+.text-sm {
+  font-size: var(--fs-2xs);
+}

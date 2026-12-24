@@ -1,0 +1,92 @@
+import { requestJson } from './_http-shared';
+import { TIMEOUT_SETTING_FIELD, NormalizeTimeout } from './_request-timeout';
+import type {
+  ActionLogger,
+  AlertActionInput,
+  AlertActionResult,
+  AlertActionSettingField,
+  AlertContext,
+} from './types';
+
+const ID = 'http-api';
+
+const Settings: AlertActionSettingField[] = [
+  { Key: 'Protocol', Label: 'Protocol (http/https)', Type: 'string', Default: 'http' },
+  { Key: 'TargetIP', Label: 'Target IP / Hostname', Type: 'string', Default: '127.0.0.1' },
+  { Key: 'Port', Label: 'Port', Type: 'number', Default: 8080, Min: 1, Max: 65535 },
+  { Key: 'Route', Label: 'Route', Type: 'string', Default: '/api/alerts' },
+  { Key: 'Method', Label: 'Method', Type: 'string', Default: 'POST' },
+  TIMEOUT_SETTING_FIELD,
+];
+
+function NormalizeSettings(Input: unknown): {
+  Protocol: string;
+  TargetIP: string;
+  Port: number;
+  Route: string;
+  Method: string;
+  Timeout: number;
+} {
+  const Next = (Input && typeof Input === 'object' ? Input : {}) as Record<string, unknown>;
+  const ProtocolRaw = String(Next.Protocol || 'http')
+    .toLowerCase()
+    .trim();
+  const Protocol = ProtocolRaw === 'https' ? 'https' : 'http';
+  const Port = Number(Next.Port);
+  const RouteRaw = String(Next.Route || '/api/alerts').trim();
+  return {
+    Protocol,
+    TargetIP: String(Next.TargetIP || '127.0.0.1').trim(),
+    Port: Number.isFinite(Port) ? Math.max(1, Math.min(65535, Math.round(Port))) : 8080,
+    Route: RouteRaw.startsWith('/') ? RouteRaw : `/${RouteRaw}`,
+    Method:
+      String(Next.Method || 'POST')
+        .toUpperCase()
+        .trim() || 'POST',
+    Timeout: NormalizeTimeout(Next.Timeout),
+  };
+}
+
+function ValidateSettings(SettingsInput: unknown): boolean {
+  const S = NormalizeSettings(SettingsInput);
+  if (!S.TargetIP) throw new Error('Target IP / Hostname is required');
+  if (!S.Route) throw new Error('Route is required');
+  return true;
+}
+
+async function Execute(
+  Action: AlertActionInput,
+  Context: AlertContext,
+  Logger: ActionLogger
+): Promise<AlertActionResult> {
+  const S = NormalizeSettings(Action?.Settings);
+  const Url = `${S.Protocol}://${S.TargetIP}:${S.Port}${S.Route}`;
+  const Response = await requestJson({
+    Url,
+    Method: S.Method,
+    Timeout: S.Timeout,
+    Body: {
+      Event: 'ShowTrakAlert',
+      TriggerType: Context.TriggerType,
+      Timestamp: Date.now(),
+      EntityType: Context.EntityType,
+      EntityName: Context.EntityName,
+      Severity: Context.Severity || 'info',
+      Context,
+    },
+  });
+
+  if (!Response.Success) {
+    return {
+      Success: false,
+      Error: Response.Error || `HTTP ${Response.StatusCode}`,
+    };
+  }
+
+  Logger.info(`HTTP alert action succeeded (${Url})`);
+  return { Success: true, StatusCode: Response.StatusCode };
+}
+
+export const Name = 'HTTP/S API';
+export const Description = 'Sends the alert as JSON to an HTTP or HTTPS address.';
+export { ID, Settings, NormalizeSettings, ValidateSettings, Execute };

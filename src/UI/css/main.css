@@ -1,10 +1,255 @@
+/* Extracted from ShowTrak Server's src/UI/css/parts/01-base.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* =========================================================================
+   Design tokens
+   -------------------------------------------------------------------------
+   Every shared colour, surface, radius, type size, layer and layout constant
+   lives here, so the rest of the parts say what a value MEANS rather than
+   repeating it. Dark theme only; Bootstrap 5.0.2 loads before this file.
+
+   Colours that need translucent variants are declared as bare channel
+   triplets (`--x-rgb: R G B`) and used as `rgb(var(--x-rgb) / alpha)`, so a
+   hue changes in exactly one place.
+   ========================================================================= */
+:root {
+  /* --- Status palette ------------------------------------------------------
+   * Tile washes: the translucent fills behind client tiles, the check editor's
+   * live status card and drag ghosts. IDLE / UNAVAILABLE -> grey,
+   * OFFLINE -> red, DEGRADED -> orange, ONLINE -> green, PENDING -> blue.
+   * The alphas are percentages so the solid tile colours in 05-1-tiles.css
+   * can color-mix by exactly the same amount. */
+  --status-online-rgb: 18 255 0;
+  --status-online-a: 32%;
+  --status-offline-rgb: 255 0 0;
+  --status-offline-a: 24%;
+  --status-degraded-rgb: 255 140 0;
+  --status-degraded-a: 32%;
+  --status-idle-rgb: 64 64 64;
+  --status-idle-a: 50%;
+  /* Pending adoption AND identify share this one blue, everywhere. */
+  --status-pending-rgb: 52 152 219;
+  --status-pending-a: 25%;
+
+  --status-online: rgb(var(--status-online-rgb) / var(--status-online-a));
+  --status-offline: rgb(var(--status-offline-rgb) / var(--status-offline-a));
+  --status-degraded: rgb(var(--status-degraded-rgb) / var(--status-degraded-a));
+  --status-idle: rgb(var(--status-idle-rgb) / var(--status-idle-a));
+  --status-pending: rgb(var(--status-pending-rgb) / var(--status-pending-a));
+
+  /* Saturated variants for timeline blocks, chart lines and status dots.
+   * Tuned apart from the washes on purpose: a solid 18,255,0 block reads as
+   * neon, so the graph hues are their own triplets. Pending has no separate
+   * graph hue; it is the same blue at full strength. */
+  --status-graph-online-rgb: 38 214 44;
+  --status-graph-offline-rgb: 224 36 36;
+  --status-graph-degraded-rgb: 255 149 0;
+  --status-graph-idle-rgb: 120 126 134;
+  --status-graph-online: rgb(var(--status-graph-online-rgb) / 0.98);
+  --status-graph-offline: rgb(var(--status-graph-offline-rgb) / 0.98);
+  --status-graph-degraded: rgb(var(--status-graph-degraded-rgb) / 0.98);
+  --status-graph-idle: rgb(var(--status-graph-idle-rgb) / 0.9);
+  --status-graph-pending: rgb(var(--status-pending-rgb) / 0.98);
+
+  /* A failing monitored condition (USB, audio, display, network, system,
+   * application) turns its client tile DEGRADED, so it wears the degraded
+   * hue. Apply it with `.st-condition-failing`. */
+  --condition-failing-rgb: var(--status-graph-degraded-rgb);
+  --condition-failing: var(--status-graph-degraded);
+
+  /* --- Semantic colours ----------------------------------------------------
+   * The base hues match Bootstrap's so they sit beside .btn-danger /
+   * .text-success and friends; the -text variants are the lighter shades that
+   * stay readable on the dark surfaces. */
+  --danger-rgb: 220 53 69;
+  --danger: rgb(var(--danger-rgb));
+  --danger-text-rgb: 255 107 107;
+  --danger-text: rgb(var(--danger-text-rgb));
+  --danger-text-hover: #ff8787;
+  --danger-text-soft: #ffb3bc;
+
+  --success-rgb: 40 167 69;
+  --success: rgb(var(--success-rgb));
+  --success-text-rgb: 79 209 139;
+  --success-text: rgb(var(--success-text-rgb));
+  --success-text-soft: #96e6b3;
+
+  --warning-rgb: 255 193 7;
+  --warning: rgb(var(--warning-rgb));
+  /* The softer amber the alerts system uses (tray accent, bell icon). */
+  --warning-soft-rgb: 255 181 77;
+  --warning-text: #ffe08a;
+
+  --info-rgb: 77 159 255;
+  --info: rgb(var(--info-rgb));
+  --info-text: #a8d2ff;
+  /* Bootstrap's cyan info, used by the software-update surfaces. */
+  --info-cyan-rgb: 13 202 240;
+  --info-cyan: #3dd5f3;
+  --info-cyan-soft: #6edff6;
+
+  /* The purple that lifts a hovered/focused menu row. */
+  --accent-rgb: 120 95 200;
+
+  /* --- Surfaces ------------------------------------------------------------
+   * 0 is the deepest (the edge of the app backdrop, popovers); each step up is
+   * a raised panel: 1 modals / menu foot, 2 bars, trays and cards, 3 toasts
+   * and sticky table heads. */
+  --surface-0-rgb: 12 9 28;
+  --surface-1-rgb: 23 20 46;
+  --surface-2-rgb: 29 26 47;
+  --surface-3-rgb: 39 35 59;
+  --surface-0: rgb(var(--surface-0-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+
+  /* Ghost surfaces: a white wash over whatever is underneath. */
+  --surface-ghost: rgb(255 255 255 / 0.03);
+  --surface-ghost-hover: rgb(255 255 255 / 0.08);
+  --surface-ghost-active: rgb(255 255 255 / 0.12);
+
+  --app-bg-gradient: radial-gradient(circle at 50% 80%, var(--surface-1) 0%, var(--surface-0) 100%);
+  /* Right-click menu and the check-actions menu share this surface. */
+  --menu-bg: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
+
+  --border-subtle: rgb(255 255 255 / 0.08);
+  --border-default: rgb(255 255 255 / 0.12);
+
+  /* --- Fields ----------------------------------------------------------------
+   * Inputs, textareas and selects are solid and borderless; each state is
+   * its own shade. Disabled sits nearest the modal surface, focus leans
+   * toward the accent purple, invalid toward red. */
+  --field-bg: rgb(38 34 62);
+  --field-bg-hover: rgb(45 41 72);
+  --field-bg-focus: rgb(52 45 88);
+  --field-bg-disabled: rgb(29 26 50);
+  --field-bg-invalid: rgb(66 30 50);
+
+  /* --- Text ------------------------------------------------------------------
+   * White at fixed strengths, strongest first. */
+  --text-strong: rgb(255 255 255 / 0.92);
+  --text-soft: rgb(255 255 255 / 0.85);
+  --text-secondary: rgb(255 255 255 / 0.72);
+  --text-muted: rgb(255 255 255 / 0.6);
+  --text-subtle: rgb(255 255 255 / 0.45);
+  --text-faint: rgb(255 255 255 / 0.35);
+
+  /* --- Radii ----------------------------------------------------------------
+   * Nested corners follow ONE rule, as in ShowTrak Portal:
+   *   outer radius = inner radius + the padding between them
+   * so anything rounded sitting in a rounded container's padding runs
+   * concentric with it. Three tiers, each a step out from the last:
+   *   panel (--panel-r): modals and other free-standing surfaces, padded
+   *     --panel-pad.
+   *   inner (--inner-r): cards and rows sitting straight in a panel's
+   *     padding (the .bg-ghost.p-2 rows, title bars, tab rails), padded
+   *     --inner-pad (.p-2).
+   *   item  (--item-r): things sitting straight in an inner card's padding.
+   * Controls (buttons, fields, toggles) take --ctl-r, which each container
+   * sets for whatever sits straight in its own padding: a modal gives the
+   * inner radius, an inner card or a menu the item radius. Anywhere else a
+   * control falls back to the item radius.
+   *
+   * A component with its own padding derives its corners from these with
+   * calc(), e.g. calc(var(--item-r) + 4px) for a tray padded 4px around
+   * item-radius buttons, rather than picking a fixed size. */
+  --item-r: 6px;
+  --inner-pad: 0.5rem;
+  --inner-r: calc(var(--item-r) + var(--inner-pad));
+  --panel-pad: 0.75rem;
+  --panel-r: calc(var(--inner-r) + var(--panel-pad));
+
+  /* Menus (the bottom-bar dropdowns, the right-click menu, in-field pickers):
+   * an inner-card-sized surface padded --menu-pad, with rows that sit
+   * concentric in it. */
+  --menu-pad: 0.375rem;
+  --menu-r: var(--inner-r);
+  --menu-item-r: calc(var(--menu-r) - var(--menu-pad));
+
+  /* Tiles (grid and compact) and list rows. */
+  --tile-r: 8px;
+
+  /* Fixed sizes for things that do not nest: badges, chips, pills. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  --ctl-r: var(--item-r);
+
+  /* --- Type scale ----------------------------------------------------------- */
+  --fs-3xs: 9px;
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 15px;
+
+  /* --- Layout --------------------------------------------------------------- */
+  --bottom-bar-height: 36px;
+  --bottom-bar-toggle-height: 26px;
+  --tile-name-font-size: 1rem;
+  --tile-hostname-font-size: var(--fs-sm);
+  --tile-expanded-width: 220px;
+  --tile-compact-width: 244px;
+  --tile-expanded-height: 100px;
+  /* Grid view: the space round and between the tiles in a group's panel. */
+  --group-pad: 0.5rem;
+  --tile-status-height: 20px;
+
+  /* --- Layers --------------------------------------------------------------
+   * Bootstrap 5.0.2 stacks: dropdown 1000, sticky 1020, fixed 1030,
+   * modal-backdrop 1040, modal 1060, popover 1070, tooltip 1080. The app's
+   * layers are placed around those, so keep the relative order:
+   *   bottom bar  < modal backdrop   (an open modal covers the bar)
+   *   toast/tray  > modal            (feedback shows over an open modal)
+   *   dropdown    > Bootstrap tooltip (in-modal pickers and chart tooltips)
+   *   overlay < context menu < dragbar < critical confirm */
+  --z-base: 1;
+  --z-raised: 2;
+  --z-float: 3;
+  --z-sticky: 5;
+  --z-bottom-bar: 1000;
+  --z-toast: 1100;
+  --z-banner: 1200;
+  --z-dropdown: 2000;
+  --z-overlay: 20000;
+  --z-context-menu: 100000;
+  --z-dragbar: 1000000;
+  --z-critical: 1000001;
+}
+
+/* Text selection is opt-in. An app surface (menus, dialogs, tiles, labels)
+   should not highlight on a stray drag, so nothing is selectable except what
+   an operator would reasonably copy: what they type, code and console
+   output, addresses, and the audit trail. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']),
+textarea,
+[contenteditable]:not([contenteditable='false']),
+pre,
+code,
+.SHOWTRAK_NET_ADDRESS {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .dragbar {
-  z-index: 1000000;
+  z-index: var(--z-dragbar);
   position: fixed;
   width: 100vw;
   height: 2rem;
   -webkit-app-region: drag; /* allow window dragging on Electron */
-  background-color: #1d1a2ffc !important;
+  background-color: rgb(var(--surface-2-rgb) / 0.99) !important;
   padding: 0.3rem 0.8rem !important;
   color: #ffffff !important;
   user-select: none !important;
@@ -12,22 +257,6 @@
   -moz-user-select: none !important;
   -ms-user-select: none !important;
   font-weight: 700;
-}
-
-:root {
-  --shell-top-offset: 2rem;
-  --shell-bottom-offset: 36px;
-  --sidebar-rail-width: 44px;
-  --sidebar-panel-width: 360px;
-  --app-shell-offset: var(--sidebar-rail-width);
-}
-
-body.app-shell-menu-open {
-  --app-shell-offset: calc(var(--sidebar-rail-width) + var(--sidebar-panel-width));
-}
-
-body.macos-native-fullscreen {
-  --shell-top-offset: 0px;
 }
 
 body.macos-native-fullscreen .dragbar {
@@ -42,8 +271,13 @@ body.macos-native-fullscreen #APPLICATION {
   padding-top: 0 !important;
 }
 
+/* No dragbar on the web surface, so drop the space reserved for it */
+body.is-web #APPLICATION {
+  padding-top: 0 !important;
+}
+
 #APPLICATION_NAVBAR_TITLE {
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--text-strong);
 }
 
 #APPLICATION_CONTAINER {
@@ -51,140 +285,50 @@ body.macos-native-fullscreen #APPLICATION {
   width: 100%;
   height: calc(100% - 2rem);
   overflow: auto;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  background: radial-gradient(circle at 50% 80%, #151232 0%, #0c091c 100%) !important;
+  /* Block flow, NOT grid: as a grid item #APPLICATION gets pinned to the
+     container's height instead of growing with an overflowing client list, so
+     its content spills past its bottom edge and the padding-bottom reserved
+     for the fixed bottom bar lands mid-list instead of below it, and the end of
+     the list then scrolls to rest underneath the bar, unreachable. In block
+     flow #APPLICATION grows with its content and the padding counts toward
+     the scrollable overflow. (#APPLICATION's min-height still fills the
+     viewport when the list is short.) */
+  background: var(--app-bg-gradient) !important;
 }
 
 #APPLICATION {
-  height: max(100%, 100vh);
+  /* min-height (not height): fill the viewport when content is sparse so the
+     gradient covers the screen, but GROW past it when the group/client list is
+     tall; a fixed height here clips the overflow and kills scrolling on mobile,
+     where the list is a single tall column. */
+  min-height: max(100%, 100vh);
   padding-top: 2rem !important;
-  padding-bottom: 36px !important; /* space for bottom bar */
+  padding-bottom: var(--bottom-bar-height) !important; /* space for bottom bar */
   user-select: none !important;
   -webkit-user-select: none !important;
   -moz-user-select: none !important;
   -ms-user-select: none !important;
+  /* iOS: stop long-press raising the link/image callout, so a touch
+     long-press can open the context menu instead (wire-context-menu.ts). */
+  -webkit-touch-callout: none;
   background: transparent !important;
-}
-
-#APPLICATION_CONTENT {
-  margin-left: var(--app-shell-offset);
-  transition: margin-left 180ms ease;
-}
-
-#APP_SIDEBAR_RAIL {
-  position: fixed;
-  top: var(--shell-top-offset);
-  bottom: var(--shell-bottom-offset);
-  left: 0;
-  width: var(--sidebar-rail-width);
-  z-index: 1040;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-  background: rgba(16, 13, 30, 0.94);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.app-side-icon-btn {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.72);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-
-.app-side-icon-btn .bi {
-  font-size: 15px;
-  line-height: 1;
-}
-
-.app-side-icon-btn:hover,
-.app-side-icon-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  outline: none;
-}
-
-.app-side-icon-btn.active {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
-
-#APP_SIDE_MENU {
-  position: fixed;
-  top: var(--shell-top-offset);
-  bottom: var(--shell-bottom-offset);
-  left: var(--sidebar-rail-width);
-  width: var(--sidebar-panel-width);
-  z-index: 1039;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  background: linear-gradient(180deg, rgba(24, 20, 43, 0.98), rgba(12, 9, 27, 0.98));
-  box-shadow: 14px 0 30px rgba(0, 0, 0, 0.3);
-  transform: translateX(-100%);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 180ms ease,
-    opacity 180ms ease;
-  overflow: auto;
-}
-
-body.app-shell-menu-open #APP_SIDE_MENU {
-  transform: translateX(0);
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.app-side-menu-panel {
-  display: none;
-  padding: 14px 12px;
-}
-
-.app-side-menu-panel.active {
-  display: block;
-}
-
-.app-side-menu-title {
-  margin: 0 0 10px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.app-side-menu-list {
-  display: grid;
-  gap: 8px;
-}
-
-/* Deprecated old floating status bar */
-#STATUS_BAR {
-  display: none;
 }
 
 /* Bottom thin bar */
 #APP_BOTTOM_BAR {
+  /* Its switches keep their small shape: about 8px trays round 6px
+     segments. */
+  --ctl-r: calc(6px + 0.15rem);
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 36px;
-  background: #1d1a2f; /* solid, not transparent */
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  height: var(--bottom-bar-height);
+  background: var(--surface-2); /* solid, not transparent */
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
-  z-index: 1000;
+  z-index: var(--z-bottom-bar);
 }
 
 #APP_BOTTOM_BAR .bar-content {
@@ -198,15 +342,18 @@ body.app-shell-menu-open #APP_SIDE_MENU {
 #APP_BOTTOM_BAR .bar-section.left {
   justify-self: start;
 }
+
 #APP_BOTTOM_BAR .bar-section.center {
   justify-self: center;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--text-soft);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
+
 #APP_BOTTOM_BAR .bar-section.right {
   justify-self: end;
 }
+
 #APP_BOTTOM_BAR .bar-section.right {
   display: inline-flex;
   align-items: center;
@@ -220,225 +367,311 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   gap: 6px;
 }
 
-/* Compact mode button group */
-:root {
-  --bottom-bar-toggle-height: 26px;
-  --client-online-bg: rgba(18, 255, 0, 0.32);
-  --tile-name-font-size: 1rem;
-  --tile-hostname-font-size: 0.72rem;
-  --tile-expanded-height: 100px;
-  --tile-status-height: 20px;
-}
-
-.mode-group.btn-group {
-  gap: 0;
-}
-.mode-group .btn {
+/* Bottom-bar toggles */
+/* The bottom-bar SHOW/EDIT and GRID/COMPACT/LIST switches use the shared
+   `.st-segmented-toggle` look (see 02-4-modal-panes.css); here they are just sized
+   to the bottom-bar toggle height. */
+.mode-group.st-segmented-toggle {
   height: var(--bottom-bar-toggle-height);
-  padding: 4px 10px; /* slightly taller */
-  line-height: 1.2;
-  font-size: 12px;
-  border-width: 1px;
-  font-weight: 700; /* consistent weight to avoid width shift */
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
-}
-.mode-group.btn-group {
-  align-items: center;
-}
-.mode-group .btn + .btn {
-  margin-left: 2px;
+  align-items: stretch;
 }
 
-/* Softer hover for inactive, stronger look for active */
-.mode-group .btn.btn-outline-light {
-  color: rgba(255, 255, 255, 0.9) !important;
-  border-color: rgba(255, 255, 255, 0.35) !important;
-  background-color: transparent !important;
-}
-.mode-group .btn.btn-outline-light:hover,
-.mode-group .btn.btn-outline-light:focus {
-  background-color: rgba(255, 255, 255, 0.04) !important; /* softer hover */
-}
-.mode-group .btn.btn-light {
-  background-color: rgba(255, 255, 255, 0.32) !important; /* stronger active background */
-  color: #111 !important;
-  border-color: rgba(255, 255, 255, 0.85) !important;
-}
-.mode-group .btn.btn-light:hover,
-.mode-group .btn.btn-light:focus {
-  background-color: rgba(255, 255, 255, 0.36) !important; /* subtle hover for active */
-}
-
-#COMPACT_MODE_BTN.compact-mode-btn {
-  width: 30px;
-  height: var(--bottom-bar-toggle-height);
+.mode-group .st-segmented-toggle-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-width: 1px;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    border-color 140ms ease,
-    transform 140ms ease;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: var(--fs-sm);
 }
 
+@media (max-width: 1150px) {
+  #APP_BOTTOM_BAR .mode-group .st-segmented-toggle-btn,
+  #ALERT_ACTIONS_TOGGLE_BTN .alert-actions-toggle-segment {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
+  }
+}
+
+/* The ALERTS toggle wears the same `.st-segmented-toggle` track as the SHOW/EDIT
+   switch (see 02-4-modal-panes.css), but as a single-segment button: the segment
+   lights green while alert actions are armed and red while they are suppressed. */
 #ALERT_ACTIONS_TOGGLE_BTN.alert-actions-toggle-btn {
+  appearance: none;
+  /* The track's original border, kept here: the other segmented toggles went
+     borderless, but this one is a <button> and must not fall back to the UA's. */
+  border: 1px solid rgba(255, 255, 255, 0.09);
   height: var(--bottom-bar-toggle-height);
-  padding: 0 10px;
+  align-items: stretch;
+  cursor: pointer;
+}
+
+#ALERT_ACTIONS_TOGGLE_BTN .alert-actions-toggle-segment {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-width: 1px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    border-color 140ms ease,
-    transform 140ms ease;
+  padding: 0 0.85rem;
+  font-size: var(--fs-sm);
 }
 
-#ALERT_ACTIONS_TOGGLE_BTN.alert-actions-toggle-btn:hover {
-  transform: none;
+#ALERT_ACTIONS_TOGGLE_BTN.alerts-enabled .alert-actions-toggle-segment {
+  background: var(--status-online);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-#ALERT_ACTIONS_TOGGLE_BTN.alert-actions-toggle-btn.alerts-enabled {
-  background-color: var(--client-online-bg) !important;
-  color: #fff !important;
-  border-color: var(--client-online-bg) !important;
+#ALERT_ACTIONS_TOGGLE_BTN.alerts-disabled .alert-actions-toggle-segment {
+  background: rgb(var(--danger-rgb) / 0.92);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-#ALERT_ACTIONS_TOGGLE_BTN.alert-actions-toggle-btn.alerts-disabled {
-  background-color: #dc3545 !important;
-  color: #fff !important;
-  border-color: #dc3545 !important;
+#ALERT_ACTIONS_TOGGLE_BTN:not(:disabled):hover.alerts-enabled .alert-actions-toggle-segment {
+  background: rgb(var(--status-online-rgb) / 0.45);
 }
 
-#COMPACT_MODE_BTN.compact-mode-btn:hover {
-  transform: none;
+#ALERT_ACTIONS_TOGGLE_BTN:not(:disabled):hover.alerts-disabled .alert-actions-toggle-segment {
+  background: var(--danger);
 }
 
-#COMPACT_MODE_BTN.compact-mode-btn.btn-outline-light:hover,
-#COMPACT_MODE_BTN.compact-mode-btn.btn-outline-light:focus {
-  background-color: rgba(255, 255, 255, 0.028) !important;
-  border-color: rgba(255, 255, 255, 0.32) !important;
-  color: rgba(255, 255, 255, 0.88) !important;
+#ALERT_ACTIONS_TOGGLE_BTN:disabled {
+  cursor: default;
+  opacity: 0.65;
 }
 
-#COMPACT_MODE_BTN.compact-mode-btn .bi {
-  font-size: 13px;
-  line-height: 1;
-}
-
+/* Bootstrap gives every .btn a 1px border; the app's buttons are borderless,
+   outline variants included (they render as the neutral tint below). Plain
+   `.btn` specificity, so component rules later in the cascade can still set
+   their own. */
 .btn {
   border: none;
+  border-radius: var(--ctl-r);
 }
 
-.btn-ghost {
-  background-color: rgba(255, 255, 255, 0.03) !important;
+/* --- Radius tiers (see the Radii tokens) ------------------------------------
+   Which radius a control takes depends on what it sits in: these containers
+   set --ctl-r for whatever sits straight in their padding. */
+.modal-content {
+  --ctl-r: var(--inner-r);
 }
 
-.btn-ghost:hover {
-  background-color: rgba(255, 255, 255, 0.07) !important;
+/* Bootstrap's rounding utilities only ever wrap a padded card or row here
+   (.bg-ghost.p-2 and friends), so they are the inner tier, and what sits in
+   them is the item tier. A card with no padding of its own still lines up
+   with the panel it sits in. */
+.rounded,
+.rounded-3 {
+  border-radius: var(--inner-r) !important;
+  --ctl-r: var(--item-r);
 }
 
-.btn-light {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  color: white !important;
+/* Bootstrap's colour variants, retinted to the app's look: text in the hue
+   over a translucent wash of it, deepening on hover. Never a solid fill.
+   .btn-success matches the "+ New" button (.script-manager-create-btn).
+   The !importants beat Bootstrap's :active / .show / :disabled fills. */
+.btn-success {
+  --st-btn-rgb: var(--success-text-rgb);
+  --st-btn-hover: var(--success-text);
 }
 
-.btn-light:hover {
-  background-color: rgba(255, 255, 255, 0.2) !important;
+.btn-light,
+.btn-secondary,
+[class*='btn-outline-'] {
+  --st-btn-rgb: 255 255 255;
+  --st-btn-hover: #fff;
 }
 
-/* Settings button (cog icon) */
+.btn-success,
+.btn-light,
+.btn-secondary,
+[class*='btn-outline-'] {
+  color: rgb(var(--st-btn-rgb) / 0.9) !important;
+  background-color: rgb(var(--st-btn-rgb) / 0.1) !important;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.btn-success:hover,
+.btn-light:hover,
+.btn-secondary:hover,
+[class*='btn-outline-']:hover,
+.btn-success:active,
+.btn-light:active,
+.btn-secondary:active,
+[class*='btn-outline-']:active {
+  color: var(--st-btn-hover) !important;
+  background-color: rgb(var(--st-btn-rgb) / 0.2) !important;
+}
+
+.btn-success:focus,
+.btn-light:focus,
+.btn-secondary:focus,
+[class*='btn-outline-']:focus,
+.btn-danger:focus,
+.btn-delete:focus {
+  box-shadow: none;
+}
+
+.btn-success:focus-visible,
+.btn-light:focus-visible,
+.btn-secondary:focus-visible,
+[class*='btn-outline-']:focus-visible {
+  box-shadow: 0 0 0 2px rgb(var(--st-btn-rgb) / 0.35);
+}
+
+/* A toolbar row of content-sized buttons sits on a faint panel so it reads as
+   an action bar. Rows of full-width buttons go without. */
+.st-action-row {
+  --st-action-row-pad: 6px;
+  padding: var(--st-action-row-pad);
+  /* Sits straight in a modal's padding; its buttons sit concentric in it. */
+  border-radius: var(--inner-r);
+  --ctl-r: calc(var(--inner-r) - var(--st-action-row-pad));
+  background-color: var(--surface-ghost);
+}
+
+/* THE delete button, app-wide: light red text on a translucent red tint, never
+   a solid fill. Works with .btn, .btn-sm and .w-100. The !importants let it win
+   if it lands beside .btn-ghost / .btn-danger / .text-danger, which it replaces.
+   .btn-danger takes the same look. */
+.btn-delete,
+.btn-danger {
+  color: var(--danger-text) !important;
+  background-color: rgb(var(--danger-rgb) / 0.14) !important;
+  border: none;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.btn-delete:hover,
+.btn-delete:focus-visible,
+.btn-delete:active,
+.btn-delete.active,
+.btn-danger:hover,
+.btn-danger:focus-visible,
+.btn-danger:active,
+.btn-danger.active {
+  color: var(--danger-text-hover) !important;
+  background-color: rgb(var(--danger-rgb) / 0.26) !important;
+}
+
+.btn-delete:disabled,
+.btn-delete.disabled,
+.btn-danger:disabled,
+.btn-danger.disabled {
+  color: var(--danger-text) !important;
+  background-color: rgb(var(--danger-rgb) / 0.08) !important;
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/02-1-bar-buttons.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Settings (cog) and show file buttons */
 #NAVBAR_CORE_BUTTON.settings-btn,
-#ADD_MONITORING_TARGET_BTN.settings-btn {
+#FILE_MENU_BUTTON.settings-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--text-soft);
   cursor: pointer;
   transition:
     color 120ms ease,
     transform 120ms ease;
 }
-#ADD_MONITORING_TARGET_DROPDOWN .dropdown-toggle::after,
-#SETTINGS_MENU_DROPDOWN .dropdown-toggle::after {
+
+#SETTINGS_MENU_DROPDOWN .dropdown-toggle::after,
+#FILE_MENU_DROPDOWN .dropdown-toggle::after {
   display: none;
 }
-#ADD_MONITORING_TARGET_MENU.dropdown-menu,
-#SETTINGS_MENU.dropdown-menu {
+
+#SETTINGS_MENU.dropdown-menu,
+#FILE_MENU.dropdown-menu {
+  --ctl-r: var(--menu-item-r);
   min-width: 240px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 0.6rem;
-  background: rgba(23, 20, 38, 0.98);
-  padding: 0.35rem;
+  border: 0;
+  border-radius: var(--menu-r);
+  background: rgb(var(--surface-2-rgb) / 0.98);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: var(--menu-pad);
+  /* These menus open from the bottom bar. Capped to the space above it so Popper
+     can always flip them upward; a menu taller than the window would otherwise
+     open downward, off-screen, and look like the button does nothing. */
+  max-height: calc(100vh - var(--bottom-bar-height) - 24px);
+  overflow-y: auto;
 }
-#ADD_MONITORING_TARGET_MENU .dropdown-item,
-#SETTINGS_MENU .dropdown-item {
-  color: rgba(255, 255, 255, 0.92);
-  border-radius: 0.45rem;
-  font-size: 13px;
+
+#SETTINGS_MENU .dropdown-item,
+#FILE_MENU .dropdown-item {
+  color: var(--text-strong);
+  border-radius: var(--menu-item-r);
+  font-size: var(--fs-md);
   padding: 0.45rem 0.6rem;
 }
-#SETTINGS_MENU .dropdown-item {
+
+#SETTINGS_MENU .dropdown-item,
+#FILE_MENU .dropdown-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.8rem;
 }
-#SETTINGS_MENU .dropdown-item .menu-shortcut {
+
+#SETTINGS_MENU .dropdown-item .menu-shortcut,
+#FILE_MENU .dropdown-item .menu-shortcut {
   margin-left: auto;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-#ADD_MONITORING_TARGET_MENU .dropdown-item:hover,
-#ADD_MONITORING_TARGET_MENU .dropdown-item:focus,
+
 #SETTINGS_MENU .dropdown-item:hover,
-#SETTINGS_MENU .dropdown-item:focus {
+#SETTINGS_MENU .dropdown-item:focus,
+#FILE_MENU .dropdown-item:hover,
+#FILE_MENU .dropdown-item:focus {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
-#SETTINGS_MENU .dropdown-header {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 11px;
+
+#SETTINGS_MENU .dropdown-header,
+#FILE_MENU .dropdown-header {
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.35rem 0.6rem 0.15rem;
 }
-#ADD_MONITORING_TARGET_MENU .dropdown-divider,
-#SETTINGS_MENU .dropdown-divider {
-  border-top-color: rgba(255, 255, 255, 0.12);
+
+#SETTINGS_MENU .dropdown-divider,
+#FILE_MENU .dropdown-divider {
+  border-top-color: var(--border-default);
   margin: 0.3rem 0.2rem;
 }
+
 #SETTINGS_MENU .dropdown-item.text-danger {
-  color: #ff6b6b !important;
+  color: var(--danger-text) !important;
 }
+
 #SETTINGS_MENU .dropdown-item.text-danger:hover,
 #SETTINGS_MENU .dropdown-item.text-danger:focus {
-  background: rgba(255, 107, 107, 0.15);
-  color: #ff8787 !important;
+  background: rgb(var(--danger-text-rgb) / 0.15);
+  color: var(--danger-text-hover) !important;
 }
+
 #NAVBAR_CORE_BUTTON.settings-btn:hover,
-#ADD_MONITORING_TARGET_BTN.settings-btn:hover {
+#FILE_MENU_BUTTON.settings-btn:hover {
   color: #fff;
 }
+
 #NAVBAR_CORE_BUTTON.settings-btn .bi,
-#ADD_MONITORING_TARGET_BTN.settings-btn .bi {
+#FILE_MENU_BUTTON.settings-btn .bi {
   font-size: 16px;
   line-height: 1;
 }
@@ -454,13 +687,15 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   margin-right: 0;
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.7); /* grey by default */
+  color: var(--text-secondary); /* grey by default */
   cursor: pointer;
 }
+
 #ALERTS_BUTTON .bi {
   font-size: 18px;
   line-height: 1;
 }
+
 #ALERTS_BUTTON .alerts-count {
   position: absolute;
   top: -2px;
@@ -468,79 +703,141 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   min-width: 15px;
   height: 15px;
   padding: 0 3px;
-  border-radius: 999px;
-  background: #ff9800;
+  border-radius: var(--radius-pill);
+  background: var(--status-graph-degraded);
   color: #111;
-  font-size: 9px;
+  font-size: var(--fs-3xs);
   font-weight: 900;
   display: grid;
   place-items: center;
 }
 
-@keyframes pulse-orange {
+/* The pulse is a ring growing out from the icon to 8px and fading as it goes.
+   It runs for as long as any alert is undismissed, which is often the whole
+   show, so it is a pseudo-element animated by transform and opacity, which the
+   compositor runs on its own, rather than an animated box-shadow, which had the
+   page repainted every frame. The ring sits at its full reach (8px out) and is
+   scaled down to the icon's edge: the growth follows the old spread exactly
+   (same keyframes, same easing), and the fade is the old ring's thickness times
+   its alpha, sampled, so it reads as the same amount of colour at each moment. */
+@keyframes pulse-ring-grow {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.55);
+    transform: scale(0.53);
   }
-  70% {
-    box-shadow: 0 0 0 8px rgba(255, 152, 0, 0);
-  }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 152, 0, 0);
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse-ring-fade {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.24;
+  }
+  14% {
+    opacity: 0.6;
+  }
+  22% {
+    opacity: 0.62;
+  }
+  30% {
+    opacity: 0.47;
+  }
+  39% {
+    opacity: 0.27;
+  }
+  47% {
+    opacity: 0.16;
+  }
+  55% {
+    opacity: 0.06;
+  }
+  70%,
+  100% {
+    opacity: 0;
   }
 }
 
 #ALERTS_BUTTON.has-alerts .bi {
-  color: #ffb54d;
-  animation: pulse-orange 1.8s infinite;
+  position: relative;
+  color: rgb(var(--warning-soft-rgb));
 }
+
+#ALERTS_BUTTON.has-alerts .bi::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--pulse-ring-colour);
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    pulse-ring-grow 1.8s infinite,
+    pulse-ring-fade 1.8s linear infinite;
+}
+
+#ALERTS_BUTTON.has-alerts .bi::after {
+  --pulse-ring-colour: rgb(var(--status-graph-degraded-rgb) / 0.55);
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/02-2-alerts-tray.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
 /* Alerts tray */
 #ALERTS_TRAY.alerts-tray {
   position: fixed;
   right: 10px;
-  bottom: 48px; /* above bottom bar */
+  bottom: calc(var(--bottom-bar-height) + 12px); /* above bottom bar */
   width: min(390px, calc(100vw - 20px));
   max-height: min(62vh, 560px);
   overflow: hidden;
-  z-index: 1100;
-  background: rgba(29, 26, 47, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
+  z-index: var(--z-toast);
+  background: rgb(var(--surface-2-rgb) / 0.98);
+  border: 0;
+  /* A panel: its list's cards (--inner-r) sit --panel-pad inside it. */
+  border-radius: var(--panel-r);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+  /* No backdrop blur: at 98% opacity it was invisible, yet it re-blurred
+     whatever changed underneath (the live tiles) on every frame. */
   color: #fff;
 }
+
 #ALERTS_TRAY .alerts-header {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 10px;
   align-items: center;
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0));
+  padding: 10px var(--panel-pad);
+  /* A shaded band, not a divider line, like a ShowTrak Portal modal header. */
+  background: rgba(255, 255, 255, 0.04);
 }
+
 #ALERTS_TRAY .alerts-list {
-  padding: 10px;
+  padding: var(--panel-pad);
   display: grid;
+  /* As wide as the tray, however long a device name in an alert is. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   max-height: calc(min(62vh, 560px) - 58px);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
+
 .alert-item {
-  --alert-accent: rgba(255, 181, 77, 0.9);
+  --alert-accent: rgb(var(--warning-soft-rgb) / 0.9);
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   background:
     linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)),
-    rgba(17, 14, 31, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 11px;
-  padding: 10px;
+    rgb(var(--surface-0-rgb) / 0.68);
+  border: 1px solid var(--border-default);
+  border-radius: var(--inner-r);
+  padding: var(--inner-pad);
   box-shadow:
     0 7px 18px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -550,6 +847,7 @@ body.app-shell-menu-open #APP_SIDE_MENU {
     background-color 140ms ease,
     box-shadow 140ms ease;
 }
+
 .alert-item::before {
   content: '';
   position: absolute;
@@ -557,10 +855,11 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   top: 8px;
   bottom: 8px;
   width: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--alert-accent);
   opacity: 0.95;
 }
+
 .alert-item:hover {
   transform: translateY(-1px);
   border-color: rgba(255, 255, 255, 0.2);
@@ -568,26 +867,33 @@ body.app-shell-menu-open #APP_SIDE_MENU {
     0 10px 24px rgba(0, 0, 0, 0.34),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
+
 .alert-item .alert-icon {
   width: 26px;
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 7px;
+  /* The item's padding plus its 1px border sit between this and the item's
+     corner. */
+  border-radius: calc(var(--inner-r) - var(--inner-pad) - 1px);
   background: color-mix(in srgb, var(--alert-accent) 24%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--alert-accent) 32%, transparent);
 }
+
 .alert-item .alert-icon i {
-  font-size: 15px;
+  font-size: var(--fs-xl);
   color: color-mix(in srgb, var(--alert-accent) 86%, #fff);
 }
+
 .alert-item .alert-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   min-height: 26px;
-  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.96);
+  color: var(--text-strong);
 }
 
 .alert-item .alert-content > div:first-child {
@@ -595,68 +901,72 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   align-items: center;
   min-height: 16px;
 }
+
 .alert-item .alert-content strong {
   color: #fff;
-  font-size: 13px;
+  font-size: var(--fs-md);
   letter-spacing: 0.01em;
 }
+
 .alert-item .alert-meta {
-  font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.76);
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
   opacity: 1;
 }
+
 .alert-item.single-line .alert-content {
   min-height: 30px;
 }
+
 .alert-item .alert-dismiss {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
+
 .alert-item .btn-dismiss {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.92);
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-strong);
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   line-height: 1;
   transition:
     background-color 120ms ease,
-    border-color 120ms ease,
     color 120ms ease;
 }
+
 .alert-item .btn-dismiss:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .alert-item[data-severity='success'] {
-  --alert-accent: rgba(63, 214, 111, 0.92);
+  --alert-accent: rgb(var(--success-text-rgb) / 0.92);
 }
 
 .alert-item[data-severity='warning'] {
-  --alert-accent: rgba(255, 181, 77, 0.96);
+  --alert-accent: rgb(var(--warning-soft-rgb) / 0.96);
 }
 
 .alert-item[data-severity='error'] {
-  --alert-accent: rgba(255, 107, 107, 0.96);
+  --alert-accent: rgb(var(--danger-text-rgb) / 0.96);
 }
 
 .alert-item[data-severity='info'] {
-  --alert-accent: rgba(102, 184, 255, 0.96);
+  --alert-accent: rgb(var(--info-rgb) / 0.96);
 }
 
 .alert-rule-open {
   position: relative;
   width: 100%;
   padding-right: 2rem !important;
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--surface-ghost);
   color: #fff;
   cursor: pointer;
 }
 
 .alert-rule-open:hover {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--surface-ghost-hover);
 }
 
 .alert-rule-chevron {
@@ -664,9 +974,9 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   right: 0.65rem;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 0.95rem;
+  font-size: var(--fs-xl);
   line-height: 1;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--text-muted);
   pointer-events: none;
 }
 
@@ -677,7 +987,7 @@ body.app-shell-menu-open #APP_SIDE_MENU {
 }
 
 .alert-action-open:hover {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--surface-ghost-hover);
 }
 
 .alert-action-chevron {
@@ -685,19 +995,360 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   right: 0.65rem;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 0.95rem;
+  font-size: var(--fs-xl);
   line-height: 1;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--text-muted);
   pointer-events: none;
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/02-3-inputs-pickers.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Sliders, app-wide: the monitoring volume bar. A macOS-style level pill
+   whose filled part IS the control, no visible knob. The thumb is a
+   fill-coloured circle the height of the track, so the fill ends in a rounded
+   cap; its shadow paints the fill to its left, and the input clips that
+   shadow to the pill. Firefox paints the fill with ::-moz-range-progress. */
+input[type='range'],
+.form-range {
+  --st-level-height: 0.6rem;
+  /* Opaque: a translucent fill would show where the cap overlaps it. */
+  --st-level-fill: #e2e2ea;
+  -webkit-appearance: none;
+  appearance: none;
+  height: var(--st-level-height);
+  padding: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+input[type='range']:hover,
+input[type='range']:focus-visible,
+.form-range:hover,
+.form-range:focus-visible {
+  --st-level-fill: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+input[type='range']:focus,
+.form-range:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+input[type='range']:focus-visible,
+.form-range:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+input[type='range']:disabled,
+.form-range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type='range']::-webkit-slider-runnable-track,
+.form-range::-webkit-slider-runnable-track {
+  height: var(--st-level-height);
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+input[type='range']::-webkit-slider-thumb,
+.form-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--st-level-height);
+  height: var(--st-level-height);
+  margin-top: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--st-level-fill);
+  box-shadow: calc(-100vw - var(--st-level-height) / 2) 0 0 100vw var(--st-level-fill);
+}
+
+input[type='range']::-moz-range-track,
+.form-range::-moz-range-track {
+  height: var(--st-level-height);
+  border: none;
+  background: transparent;
+}
+
+input[type='range']::-moz-range-progress,
+.form-range::-moz-range-progress {
+  height: var(--st-level-height);
+  border-radius: var(--radius-pill);
+  background: var(--st-level-fill);
+}
+
+input[type='range']::-moz-range-thumb,
+.form-range::-moz-range-thumb {
+  width: var(--st-level-height);
+  height: var(--st-level-height);
+  border: none;
+  border-radius: 50%;
+  background: var(--st-level-fill);
+  box-shadow: none;
+}
+
+/* Toggles, checkboxes and radios, matching ShowTrak Portal: flat, borderless
+   squares on the ghost fill, purple once on. Bare .form-check-input boxes in
+   tables and the picker menus' plain checkboxes get the same look. */
+:root {
+  --st-check-fill: rgba(255, 255, 255, 0.04);
+  --st-check-on-fill: rgba(147, 51, 234, 0.35);
+  --st-check-on: #a855f7;
+  --st-check-off: #6b7280;
+  --st-check-focus: 0 0 0 2px rgba(147, 51, 234, 0.18);
+}
+
+.form-check-input[type='checkbox'],
+.form-check-input[type='radio'],
+.alert-multiselect-option input[type='checkbox'] {
+  width: 1.125rem;
+  height: 1.125rem;
+  background-color: var(--st-check-fill);
+  background-image: none;
+  background-size: 0.75rem;
+  background-repeat: no-repeat;
+  background-position: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.form-check-input[type='radio'] {
+  border-radius: 50%;
+}
+
+.form-check-input[type='checkbox']:focus,
+.form-check-input[type='radio']:focus,
+.alert-multiselect-option input[type='checkbox']:focus {
+  border-color: transparent;
+  box-shadow: var(--st-check-focus);
+  outline: none;
+}
+
+.form-check-input[type='checkbox']:checked,
+.alert-multiselect-option input[type='checkbox']:checked {
+  background-color: var(--st-check-on-fill);
+  border-color: transparent;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23a855f7' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+.form-check-input[type='checkbox']:indeterminate,
+.alert-multiselect-option input[type='checkbox']:indeterminate {
+  background-color: var(--st-check-on-fill);
+  border-color: transparent;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23a855f7' stroke-linecap='round' stroke-width='3' d='M6 10h8'/%3e%3c/svg%3e");
+}
+
+.form-check-input[type='radio']:checked {
+  background-color: var(--st-check-on-fill);
+  border-color: transparent;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23a855f7'/%3e%3c/svg%3e");
+  background-size: 0.625rem;
+}
+
+.form-check-input:disabled,
+.alert-multiselect-option input[type='checkbox']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.form-check-label {
+  cursor: pointer;
+}
+
+/* Toggle: a rounded-square track as tall as a .form-control-sm, with a square
+   knob drawn by ::before. Overrides Bootstrap's pill switch. */
+.form-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  vertical-align: middle;
+}
+
+.form-switch .form-check-input {
+  /* height = knob + 2 x gap + 2 x border: 1.225 + 0.5 + 0.125 = 1.85rem */
+  --st-toggle-h: 1.85rem;
+  --st-toggle-w: 3.25rem;
+  --st-toggle-knob: 1.225rem;
+  --st-toggle-gap: 0.25rem;
+  --st-toggle-knob-r: var(--radius-xs);
+
+  position: relative;
+  float: none;
+  width: var(--st-toggle-w);
+  height: var(--st-toggle-h);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  /* knob radius + gap + 1px border, so the knob's corners sit concentric */
+  border-radius: calc(var(--st-toggle-knob-r) + var(--st-toggle-gap) + 1px);
+  background-image: none;
+  transition: background-color 0.15s ease;
+}
+
+.form-switch .form-check-input::before {
+  content: '';
+  position: absolute;
+  top: var(--st-toggle-gap);
+  left: var(--st-toggle-gap);
+  width: var(--st-toggle-knob);
+  height: var(--st-toggle-knob);
+  border-radius: var(--st-toggle-knob-r);
+  background: var(--st-check-off);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.form-switch .form-check-input:checked,
+.form-switch .form-check-input:focus {
+  background-image: none;
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translateX(
+    calc(var(--st-toggle-w) - var(--st-toggle-knob) - var(--st-toggle-gap) * 2 - 2px)
+  );
+  background: var(--st-check-on);
+}
+
+/* Long labels shrink beside the toggle rather than wrapping under it. */
+.form-switch .form-check-label {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: 0.5rem;
+}
+
+/* Number inputs: the native spin buttons are hidden everywhere; a plain
+   chevron pair (number-steppers.ts) sits on the right edge instead. */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Preferences: a short value (a number, a 4-digit PIN, a select of short
+   options) sits right of its label, right-aligned, and drops beneath it when
+   the two no longer fit on one line. */
+.setting-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.setting-inline-label {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.setting-inline-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.setting-inline-control > .form-control {
+  width: 8.5rem;
+}
+
+.setting-inline-control .form-control {
+  text-align: right;
+}
+
+.setting-inline-control .form-select {
+  width: auto;
+  min-width: 8.5rem;
 }
 
 .alert-multiselect {
   position: relative;
 }
 
-#ALERT_SCOPE_TOGGLE {
-  background-color: rgba(255, 255, 255, 0.03) !important;
+/* Toggle styled to match the .form-control/.form-select fields (same dark fill,
+   no border) and sized for a permanently-floated label like form-floating. */
+.alert-multiselect-toggle {
+  position: relative;
+  min-height: calc(3.5rem + 2px);
+  padding: 1.625rem 2rem 0.5rem 0.75rem !important;
+  background-color: var(--field-bg) !important;
+  color: #fff !important;
   border: none !important;
+  border-radius: var(--ctl-r) !important;
+}
+
+/* Center the chevron on the full toggle height (the label/value use asymmetric
+   padding, so flex alignment alone would leave it sitting low). The scope
+   targets button opens a screen rather than a dropdown, so it points right. */
+.alert-multiselect-toggle .bi-chevron-down,
+.alert-multiselect-toggle .bi-chevron-right {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.alert-multiselect-toggle:hover {
+  background-color: var(--field-bg-hover) !important;
+  color: #fff !important;
+}
+
+.alert-multiselect-toggle:focus {
+  background-color: var(--field-bg-focus) !important;
+  color: #fff !important;
+}
+
+/* Permanently-floated label, mirroring Bootstrap's floated form-floating label
+   (these controls always show a value/placeholder, like a select). */
+.alert-multiselect-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1rem 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
+  transform-origin: 0 0;
+  transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+  white-space: nowrap;
+  z-index: var(--z-float);
+}
+
+/* Category heading inside the trigger picker. */
+.alert-multiselect-heading {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.alert-multiselect-heading:not(:first-child) {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .alert-multiselect-menu {
@@ -707,12 +1358,12 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   right: 0;
   max-height: 360px;
   overflow: auto;
-  background: #201a3f;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
-  z-index: 2000;
-  padding: 6px;
+  background: var(--menu-bg);
+  border: 0;
+  border-radius: var(--menu-r);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: var(--z-dropdown);
+  padding: var(--menu-pad);
   display: grid;
   gap: 2px;
 }
@@ -723,102 +1374,46 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   gap: 8px;
   align-items: center;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--menu-item-r);
   cursor: pointer;
-  font-size: 0.92rem;
+  font-size: var(--fs-xl);
 }
 
 .alert-multiselect-option:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-ghost-hover);
 }
 
 .alert-multiselect-option input[type='checkbox'] {
   margin: 0;
 }
 
-.alert-scope-tree,
-.alert-scope-branch,
-.alert-scope-children {
-  --alert-scope-tree-line-color: #6c6f8d;
-  display: grid;
-  gap: 2px;
+.bg-ghost {
+  background-color: var(--surface-ghost) !important;
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/02-4-modal-panes.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Shared modal titlebar: back button + centred title + close button. The row
+   stretches its children, so the back/close buttons automatically match the
+   height of the (taller) title box without any per-panel sizing. */
+.st-modal-header-btn {
+  flex: 0 0 auto;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
-.alert-scope-children {
-  position: relative;
-  margin-left: 1.15rem;
-  padding-left: 0.9rem;
-}
-
-.alert-scope-children::before {
-  content: '';
-  position: absolute;
-  left: 0.2rem;
-  top: 0;
-  bottom: 0.85rem;
-  border-left: 1px solid var(--alert-scope-tree-line-color);
-}
-
-.alert-scope-node {
-  grid-template-columns: auto auto 1fr;
-  position: relative;
-}
-
-.alert-scope-node-root {
-  font-weight: 600;
-}
-
-.alert-scope-node-group {
-  font-weight: 500;
-}
-
-.alert-scope-node-group::before,
-.alert-scope-node-client::before {
-  content: '';
-  position: absolute;
-  top: calc(50% - 0.55rem);
-  left: -0.7rem;
-  width: 0.7rem;
-  height: 0.55rem;
-  border-bottom: 1px solid var(--alert-scope-tree-line-color);
-  border-left: 1px solid var(--alert-scope-tree-line-color);
-  border-bottom-left-radius: 10px;
-}
-
-.alert-scope-branch:last-child > .alert-scope-children::before {
-  bottom: 1.5rem;
-}
-
-.alert-scope-prefix {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0.2rem;
-  width: 0.2rem;
-}
-
-#SHOWTRAK_MODAL_ALERT_MANAGER .modal-dialog,
-#SHOWTRAK_MODAL_ALERT_MANAGER .modal-content,
-#SHOWTRAK_MODAL_ALERT_MANAGER .modal-body {
-  overflow: visible;
-}
-
-.alert-scope-label-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
+/* A title that is a name (a client, a monitor, a check) can be any length: it
+   is cut off with an ellipsis so the close button stays inside the dialog. */
+.st-modal-header-title {
   min-width: 0;
 }
 
-.alert-scope-entity-icon {
-  flex: 0 0 auto;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.95rem;
-  line-height: 1;
-}
-
-.bg-ghost {
-  background-color: rgba(255, 255, 255, 0.03) !important;
+.st-modal-header-title h6 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Light ghost background, used for modal section headings */
@@ -826,108 +1421,157 @@ body.app-shell-menu-open #APP_SIDE_MENU {
   background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-.GROUP_TITLE {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+/* Reusable segmented toggle: a pill container with an inset dark track and a
+   raised, brighter "active" segment. Used by the OSC/HTTP reference switch and
+   the bottom-bar SHOW/EDIT switch. Mark the selected button with `.is-active`. */
+.st-segmented-toggle {
+  --st-seg-pad: 0.15rem;
+  display: inline-flex;
+  padding: var(--st-seg-pad);
+  /* The tray is a control (--ctl-r); its segments sit concentric in it, as
+     in ShowTrak Portal. */
+  border-radius: var(--ctl-r);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.st-segmented-toggle-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  letter-spacing: 0.1rem;
-  color: rgba(255, 255, 255, 0.6);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.85rem;
+  border-radius: calc(var(--ctl-r) - var(--st-seg-pad));
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.st-segmented-toggle-btn:hover:not(:disabled) {
+  color: var(--text-strong);
+}
+
+.st-segmented-toggle-btn.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.st-segmented-toggle-btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+/* Settings modal: two-pane layout with a tab rail on the left and the active
+   category's settings on the right, one category shown at a time as in the
+   Client Info modal. The header stays pinned at the top; the rail and content
+   each scroll independently, and a fixed height stops the dialog resizing as
+   tabs are switched. */
+#SHOWTRAK_MODAL_SETTINGS .modal-body {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+  overflow: hidden;
+}
+
+#SHOWTRAK_MODAL_SETTINGS .modal-body.is-tabbed {
+  height: min(85vh, 46rem);
+}
+
+.settings-layout {
+  display: flex;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  text-align: left;
+}
+
+.settings-nav {
+  flex: 0 0 12rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.settings-nav-item {
   display: block;
   width: 100%;
-  text-align: center;
-}
-.GROUP_TITLE_CLICKABLE {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  cursor: pointer !important;
-  width: 26px;
-  min-width: 26px;
-  max-width: 26px;
-  flex: 0 0 38px;
-  box-sizing: border-box;
-  position: relative;
-  overflow: hidden;
-}
-
-.GROUP_TITLE_CLICKABLE > div {
-  position: absolute;
-  inset: 0;
+  text-align: left;
+  border: 0;
+  /* Sits straight in the modal's padding. */
+  border-radius: var(--inner-r);
+  padding: 0.5rem 0.7rem;
+  font-size: var(--fs-lg);
+  color: var(--text-muted);
+  background-color: var(--surface-ghost);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.GROUP_TITLE_CLICKABLE:hover {
-  background-color: rgba(255, 255, 255, 0.2) !important;
-  border-radius: 0.3rem;
+.settings-nav-item:hover {
+  background-color: var(--surface-ghost-hover);
+  color: var(--text-strong);
 }
 
-.GROUP_CREATE_BUTTON {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-weight: 700;
-  /* letter-spacing: 0.1rem; */
-  color: rgba(255, 255, 255, 0.6);
-  /* overflow: hidden; */
-  /* text-overflow: ellipsis; */
-  /* white-space: nowrap; */
-  text-transform: uppercase;
-}
-
-.GROUP_CREATE_BUTTON:hover {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 0.3rem;
-}
-
-/* Show the "+" add-group tile only in EDIT mode with a fade */
-/* Target the wrapper that specifically contains the create button */
-.GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
-  opacity: 0;
-  pointer-events: none; /* prevent clicks when hidden */
-  transition: opacity 200ms ease-in-out;
-}
-body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.SHOWTRAK_CLIENT_PENDING_ADOPTION {
-  background-color: rgba(255, 255, 255, 0.03);
-}
-
-.text-bold {
-  font-weight: 600 !important;
-}
-
-.progress {
-  height: 3px !important;
-  border-radius: 5px;
-  background-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-.SHOWTRAK_BTN_ROUNDED {
+.settings-nav-item.active {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
   font-weight: 600;
 }
 
-/* removed old floating cog styles */
+.settings-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
 
+/* The sections are .d-grid, whose display is !important. */
+.settings-content .settings-section.is-inactive-tab {
+  display: none !important;
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/03-groups-navbar-menu.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+.progress {
+  height: 3px !important;
+  border-radius: var(--radius-xs);
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* removed old floating cog styles */
 @keyframes spin {
   100% {
     transform: rotate(360deg);
   }
 }
 
-#APPLICATION_NAVBAR_STATUS {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-#APPLICATION_NAVBAR_STATUS:empty {
-  display: none;
-}
-
+/* The show file's name is whatever the file was called: a long one is cut off
+   rather than running under the window buttons at either end of the bar. */
 #APPLICATION_NAVBAR_FILE {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--text-soft);
   font-weight: 600;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#APPLICATION_NAVBAR_LOGO,
+#APPLICATION_NAVBAR_TITLE {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 /* Hide entirely when no file is open so the flex gap does not leave a space. */
@@ -938,20 +1582,24 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
 #APPLICATION_NAVBAR_FILE:not(:empty)::before {
   content: '•';
   margin-right: 0.75rem;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--text-faint);
   font-weight: 400;
 }
 
 #SHOWTRAK_CONTEXT_MENU {
   display: none;
   position: fixed;
-  z-index: 100000;
-  background-color: #2a273b !important;
+  z-index: var(--z-context-menu);
+  background: var(--menu-bg) !important;
   color: white;
-  border: none !important;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-  padding: 0.5rem;
+  border: 0 !important;
+  border-radius: var(--menu-r);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: var(--menu-pad);
+  /* As wide as its longest entry, up to this: a script with a very long name
+     is cut off with an ellipsis (.context-title) rather than stretching the
+     menu off the window. */
+  max-width: min(24rem, calc(100vw - 16px));
   max-height: min(70vh, 460px);
   overflow-y: auto;
   overflow-x: hidden;
@@ -962,90 +1610,101 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
   -moz-user-select: none !important;
   -ms-user-select: none !important;
 }
+
 #SHOWTRAK_CONTEXT_MENU::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;
 }
 
-#SHOWTRAK_CONTEXT_MENU > a {
-  color: white;
-  text-decoration: none !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
-  -moz-user-select: none !important;
-  -ms-user-select: none !important;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-#SHOWTRAK_CONTEXT_MENU > a:hover {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 0.3rem;
-}
-#SHOWTRAK_CONTEXT_MENU > a:focus {
-  outline: none;
-  background-color: rgba(255, 255, 255, 0.14) !important;
-  border-radius: 0.3rem;
-}
-
-.SHOWTRAK_CONTEXTMENU_BUTTON {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-}
-
-/* Right-aligned shortcut hint in context menu */
-#SHOWTRAK_CONTEXT_MENU .context-title {
-  flex: 1 1 auto;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#SHOWTRAK_CONTEXT_MENU .context-shortcut {
-  flex: 0 0 auto;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.85em;
-  margin-left: 1rem;
+/* Thin, muted divider between flat rows. Bootstrap paints <hr> via its
+   background-color (currentColor) with opacity, not a border, so we override
+   the background directly and neutralise the border/opacity to hit the exact
+   colour. */
+#SHOWTRAK_CONTEXT_MENU hr {
+  margin: 0.3rem 0.2rem;
+  height: 1px;
+  border: 0;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: transparent;
+  opacity: 1;
 }
 
 #APPLICATION_NAVBAR_LOGO {
   width: 18px;
   height: 18px;
 }
+/* Extracted from ShowTrak Server's src/UI/css/parts/03-layout.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
 .modal-dialog {
   padding-top: 2rem !important;
 }
 
+/* Single shared modal surface for every modal in the app, as in ShowTrak
+   Portal: every pop-up is a panel. Panel corners and padding, no border; a
+   soft shadow lifts it off the page. What sits straight in its padding (title
+   bars, tab rails, rows, buttons, fields) takes the inner radius, so its
+   corners run concentric with the modal's. Sizes still vary per modal via
+   .modal-dialog. */
 .modal-content {
   border: 0 !important;
-  background: linear-gradient(180deg, #160f35 0%, #0f0b23 100%) !important;
+  background: var(--surface-1) !important;
   color: white;
-  border-radius: 1rem !important;
+  border-radius: var(--panel-r) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5) !important;
 }
 
 .modal-body {
-  /* background-color: #0c091c !important; */
   color: white;
   display: grid;
+  /* One column, exactly as wide as the dialog. The default (auto) column grows
+     with the longest unbroken name, address or value inside it, which pushes
+     the title bar and its close button out of the dialog. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
+  padding: var(--panel-pad);
+  /* Such a value wraps wherever it has to rather than running on. */
+  overflow-wrap: anywhere;
+}
+
+/* The same for the one-column list grids (Bootstrap's .d-grid) inside a
+   dialog. :where() gives this no specificity, so a grid that sets its own
+   columns always wins. */
+:where(.modal-body .d-grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Outside a dialog, the same wrapping for whatever a tray or a toast names. */
+#ALERTS_TRAY,
+#ALERTS_TOAST_HOST,
+#SHOWTRAK_CONFIRM_TOAST {
+  overflow-wrap: anywhere;
+}
+
+/* Every modal dims and blurs the page behind it, like ShowTrak Portal. The
+   tint lives in the colour rather than the backdrop's opacity, so the blur
+   is not faded with it; Bootstrap's fade-in still works. */
+.modal-backdrop {
+  background-color: rgb(var(--surface-0-rgb) / 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.modal-backdrop.show {
+  opacity: 1;
 }
 
 .SHOWTRAK_MODEL_CORE_LOGO {
-  width: 84px;
-  height: 84px;
+  width: 256px;
+  height: 256px;
+  border-radius: 1.5rem;
 }
 
-.SHOWTRAK_ABOUT_MODAL_CONTENT {
-  border: 0 !important;
-  background: linear-gradient(180deg, #160f35 0%, #0f0b23 100%) !important;
-}
-
+/* About modal inherits the shared .modal-content surface; only its body needs
+   custom spacing. */
 .SHOWTRAK_ABOUT_MODAL_BODY {
   gap: 0.75rem;
-  padding: 1.2rem;
 }
 
 .SHOWTRAK_ABOUT_TITLE {
@@ -1055,8 +1714,8 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
 }
 
 .SHOWTRAK_ABOUT_VERSION {
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 0.95rem;
+  color: var(--text-secondary);
+  font-size: var(--fs-xl);
   font-weight: 600;
 }
 
@@ -1071,29 +1730,266 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
 }
 
 .SHOWTRAK_ABOUT_WEBSITE_BTN {
-  font-size: 0.96rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   padding: 0.55rem 0.9rem;
 }
 
 .SHOWTRAK_ABOUT_UPDATE_BODY {
-  font-size: 0.94rem;
+  font-size: var(--fs-xl);
+}
+
+/* ---- Software Update modal ---------------------------------------------- */
+.SHOWTRAK_APP_UPDATE_HERO {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Icon area: a tinted circle with a determinate progress ring sitting on its
+   border. The ring is always in the DOM (absolutely positioned) so toggling it
+   never shifts layout; it just fades in while a download is in progress. */
+.SHOWTRAK_APP_UPDATE_ICON_WRAP {
+  position: relative;
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+}
+
+.SHOWTRAK_APP_UPDATE_ICON {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(var(--info-cyan-rgb) / 0.14);
+  color: var(--info-cyan);
+  font-size: 1.4rem;
+}
+
+.SHOWTRAK_APP_UPDATE_RING {
+  position: absolute;
+  inset: 0;
+  width: 3rem;
+  height: 3rem;
+  transform: rotate(-90deg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: var(--z-base);
+}
+
+.SHOWTRAK_APP_UPDATE_ICON_WRAP.has-progress .SHOWTRAK_APP_UPDATE_RING {
+  opacity: 1;
+}
+
+.SHOWTRAK_APP_UPDATE_RING_TRACK {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 3;
+}
+
+.SHOWTRAK_APP_UPDATE_RING_BAR {
+  fill: none;
+  stroke: var(--info-cyan);
+  stroke-width: 3;
+  stroke-linecap: round;
+  /* dasharray = circumference (2·π·r, r=22). Offset is driven from JS. */
+  stroke-dasharray: 138.23;
+  stroke-dashoffset: 138.23;
+  transition: stroke-dashoffset 0.25s ease;
+}
+
+.SHOWTRAK_APP_UPDATE_STATUS {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.SHOWTRAK_APP_UPDATE_VERSION_BADGE {
+  background: rgb(var(--info-cyan-rgb) / 0.18);
+  color: var(--info-cyan);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.SHOWTRAK_APP_UPDATE_SPIN {
+  animation: spin 1.4s linear infinite;
+}
+
+/* Floating download progress, shown while an update downloads with the modal
+   closed. Bottom-right so it stays clear of the centred identify banner and
+   confirmation toast; clicking it reopens the modal. */
+#APP_UPDATE_FLOAT {
+  position: fixed;
+  right: 12px;
+  bottom: calc(var(--bottom-bar-height) + 12px);
+  z-index: var(--z-toast);
+  width: min(320px, calc(100vw - 24px));
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--surface-3);
+  border: 0;
+  /* The same shape as the toasts. */
+  border-radius: calc(var(--item-r) + 10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+#APP_UPDATE_FLOAT.d-none {
+  display: none;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-title .bi {
+  color: var(--info-cyan);
+  margin-right: 4px;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-version {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(var(--info-cyan-rgb) / 0.18);
+  color: var(--info-cyan);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-version:empty {
+  display: none;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-track {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+#APP_UPDATE_FLOAT .app-update-float-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--info-cyan);
+  transition: width 0.25s ease;
+}
+
+/* Before the first progress tick: a sliding sliver instead of an empty bar. */
+#APP_UPDATE_FLOAT .app-update-float-bar.is-indeterminate {
+  width: 30%;
+  animation: app-update-float-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes app-update-float-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+#APP_UPDATE_FLOAT .app-update-float-detail {
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+
+/* Changelog: rendered release notes styled as readable prose rather than the
+   old pre-wrapped raw block. */
+.SHOWTRAK_APP_UPDATE_CHANGELOG {
+  max-height: 320px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG > *:first-child {
+  margin-top: 0;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG > *:last-child {
+  margin-bottom: 0;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG h1,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h2,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h3,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h4,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h5,
+.SHOWTRAK_APP_UPDATE_CHANGELOG h6 {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: #fff;
+  margin: 1rem 0 0.4rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG p {
+  margin: 0 0 0.6rem;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG ul,
+.SHOWTRAK_APP_UPDATE_CHANGELOG ol {
+  margin: 0 0 0.6rem;
+  padding-left: 1.25rem;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG li {
+  margin-bottom: 0.25rem;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG a {
+  color: var(--info-cyan);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG code {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-md);
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG pre {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  overflow: auto;
+}
+
+.SHOWTRAK_APP_UPDATE_CHANGELOG pre code {
+  background: none;
+  padding: 0;
 }
 
 .SHOWTRAK_ABOUT_DEPENDENCIES_LIST {
-  max-height: 220px;
   overflow: auto;
   background: rgba(0, 0, 0, 0.22);
-  border-radius: 0.5rem;
+  /* Sits in an About card's padding. */
+  border-radius: var(--item-r);
   padding: 0.6rem;
-  font-size: 0.88rem;
+  font-size: var(--fs-lg);
   line-height: 1.4;
-}
-
-.SHOWTRAK_ABOUT_DEPENDENCIES_SECTION_TITLE {
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 700;
-  margin-bottom: 0.35rem;
 }
 
 .SHOWTRAK_ABOUT_DEPENDENCY_ITEM {
@@ -1101,7 +1997,7 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.15rem 0;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+  border-bottom: 1px dashed var(--border-subtle);
 }
 
 .SHOWTRAK_ABOUT_DEPENDENCY_ITEM:last-child {
@@ -1109,24 +2005,12 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
 }
 
 .SHOWTRAK_ABOUT_DEPENDENCY_NAME {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text-strong);
   word-break: break-word;
 }
 
-.SHOWTRAK_ABOUT_DEPENDENCY_LINK {
-  color: rgba(126, 205, 255, 0.95) !important;
-  text-decoration: none;
-  font-size: 0.92rem;
-}
-
-.SHOWTRAK_ABOUT_DEPENDENCY_LINK:hover,
-.SHOWTRAK_ABOUT_DEPENDENCY_LINK:focus {
-  color: #a9e2ff !important;
-  text-decoration: underline;
-}
-
 .SHOWTRAK_ABOUT_DEPENDENCY_VERSION {
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -1136,125 +2020,6 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
 
 .SHOWTRAK_ABOUT_DEPENDENCY_GROUP:last-child {
   margin-bottom: 0;
-}
-
-.UPDATE_MANAGER_CLIENT_ITEM {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0.6rem;
-  padding: 0.65rem;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.UPDATE_MANAGER_CLIENT_ITEM.OFFLINE {
-  opacity: 0.72;
-}
-
-.UPDATE_MANAGER_CLIENT_HEADER {
-  display: flex;
-  justify-content: flex-start;
-  align-items: flex-start;
-  gap: 0.65rem;
-}
-
-.UPDATE_MANAGER_CLIENT_SELECT_WRAP {
-  padding-top: 1px;
-}
-
-.UPDATE_MANAGER_CLIENT_MAIN {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.UPDATE_MANAGER_CLIENT_SELECT {
-  cursor: pointer;
-}
-
-.UPDATE_MANAGER_CLIENT_SELECT:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.UPDATE_MANAGER_CLIENT_NAME {
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.UPDATE_MANAGER_CLIENT_META {
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 11px;
-}
-
-.UPDATE_MANAGER_CLIENT_STATUS {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-weight: 700;
-}
-
-.UPDATE_MANAGER_CLIENT_PROGRESS {
-  height: 0.45rem;
-  margin-top: 0.4rem;
-  margin-bottom: 0.35rem;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.UPDATE_MANAGER_CLIENT_STATUS_TEXT {
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 11px;
-  min-height: 16px;
-}
-
-.UPDATE_MANAGER_WARNING {
-  border: 1px solid rgba(255, 189, 89, 0.45);
-  background: rgba(255, 189, 89, 0.12);
-  border-radius: 0.6rem;
-  padding: 0.65rem;
-}
-
-.UPDATE_MANAGER_WARNING_TITLE {
-  color: #ffd58a;
-  font-size: 12px;
-  font-weight: 800;
-  margin-bottom: 0.2rem;
-}
-
-.UPDATE_MANAGER_WARNING_TEXT {
-  color: rgba(255, 237, 204, 0.9);
-  font-size: 11px;
-}
-
-.UPDATE_MANAGER_WARNING_LIST {
-  margin: 0.45rem 0 0;
-  padding-left: 1rem;
-  color: rgba(255, 237, 204, 0.92);
-  font-size: 11px;
-}
-
-.UPDATE_MANAGER_DOWNLOAD_PROGRESS {
-  height: 0.55rem;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.UPDATE_MANAGER_RELEASE_BADGE {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.UPDATE_MANAGER_RELEASE_BADGE.DOWNLOADED {
-  color: #d7ffe8;
-  border-color: rgba(66, 196, 126, 0.55);
-  background: rgba(66, 196, 126, 0.2);
-}
-
-.UPDATE_MANAGER_RELEASE_BADGE.NOT_DOWNLOADED {
-  color: #ffe5e5;
-  border-color: rgba(220, 84, 84, 0.55);
-  background: rgba(220, 84, 84, 0.2);
 }
 
 @media (max-width: 576px) {
@@ -1267,73 +2032,121 @@ body.mode-edit .GROUP_TITLE_CLICKABLE:has(.GROUP_CREATE_BUTTON) {
   }
 
   .SHOWTRAK_ABOUT_VERSION {
-    font-size: 0.88rem;
+    font-size: var(--fs-lg);
   }
 
   .SHOWTRAK_ABOUT_CARD .card-body {
-    font-size: 0.92rem;
+    font-size: var(--fs-xl);
   }
 
   .SHOWTRAK_ABOUT_DEPENDENCIES_LIST {
     max-height: 180px;
-    font-size: 0.84rem;
+    font-size: var(--fs-md);
   }
 }
 
 small,
 .text-sm {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
 }
+/* Extracted from ShowTrak Server's src/UI/css/parts/03-widgets.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
-/* Custom Scrollbar Styles */
+/* Custom Scrollbar Styles: the app's own surfaces, not a neutral grey. */
 ::-webkit-scrollbar {
   width: 8px;
-  background: #18181b;
-  border-radius: 1rem;
+  background: var(--surface-0);
+  border-radius: var(--radius-xl);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #35353a;
-  border-radius: 12px;
+  background: var(--surface-3);
+  border-radius: var(--radius-lg);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #505055;
+  background: color-mix(in srgb, var(--surface-3) 82%, #ffffff);
 }
 
 ::-webkit-scrollbar-corner {
-  background: #18181b;
+  background: var(--surface-0);
 }
 
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #35353a #18181b;
+  scrollbar-color: var(--surface-3) var(--surface-0);
 }
 
 /* No visual overlay change for EDIT mode */
 body.mode-edit #APPLICATION_CONTAINER {
-  background: radial-gradient(circle at 50% 80%, #151232 0%, #0c091c 100%) !important;
+  background: var(--app-bg-gradient) !important;
 }
 
-#STATUS_BAR {
-  display: none;
-}
-
+/* Fields: solid, borderless, a shade per state (tokens in 01-base.css). The
+   !importants outrank the bg-* / border-0 utilities fields still carry. */
 .form-control,
 .form-select {
-  background-color: rgba(255, 255, 255, 0.03) !important;
+  background-color: var(--field-bg) !important;
   color: white !important;
   border: none !important;
-  border-radius: 0.5rem !important;
+  border-radius: var(--ctl-r) !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease;
+}
+
+.form-control:hover,
+.form-select:hover {
+  background-color: var(--field-bg-hover) !important;
 }
 
 .form-control:focus,
 .form-select:focus {
   color: white !important;
-  background-color: #ffffff1d !important;
+  background-color: var(--field-bg-focus) !important;
   outline: 0 !important;
   box-shadow: none !important;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  background-color: var(--field-bg-invalid) !important;
+}
+
+.form-control:disabled,
+.form-control.disabled,
+.form-control[readonly],
+.form-select:disabled {
+  background-color: var(--field-bg-disabled) !important;
+  color: var(--text-soft) !important;
+  opacity: 1;
+}
+
+.form-control::placeholder {
+  color: var(--text-faint);
+}
+
+/* A control that is not itself a field (a range slider under its label, a
+   toggle row) boxed to sit among fields: the same radius and the same shade
+   per state, so it reads as one of them in Edit mode and in Show mode alike. */
+.field-box {
+  background-color: var(--field-bg);
+  border-radius: var(--ctl-r);
+  transition: background-color 150ms ease;
+}
+
+.field-box:hover {
+  background-color: var(--field-bg-hover);
+}
+
+.field-box:focus-within {
+  background-color: var(--field-bg-focus);
+}
+
+.field-box:has(input:disabled) {
+  background-color: var(--field-bg-disabled);
+  color: var(--text-soft);
 }
 
 /* 3D keyboard key styling for <kbd> elements */
@@ -1349,16 +2162,11 @@ kbd {
   color: #fff;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   box-shadow:
     inset 0 -1px 0 rgba(0, 0, 0, 0.35),
     0 1px 0 rgba(255, 255, 255, 0.05),
     0 2px 6px rgba(0, 0, 0, 0.3);
-}
-.key-plus,
-.key-sep {
-  color: rgba(255, 255, 255, 0.65);
-  padding: 0 0.15rem;
 }
 
 /* Enhanced select styling to match dark UI and increase padding */
@@ -1372,6 +2180,7 @@ kbd {
   background-position: right 0.6rem center !important;
   background-size: 0.9rem !important;
 }
+
 .form-select.form-select-sm {
   /* small size: only reserve arrow space on the right */
   padding-right: 1.8rem !important;
@@ -1382,7 +2191,7 @@ kbd {
 /* Dropdown list colors (Chromium/Electron supports styling option background) */
 select.form-select option,
 select.form-select optgroup {
-  background-color: #1e1643;
+  background-color: var(--surface-2);
   color: #ffffff;
 }
 
@@ -1399,10 +2208,6 @@ select.form-select optgroup {
 .modal .btn:focus-visible,
 .modal .btn:active,
 .modal .btn:active:focus,
-.btn-check:focus + .btn,
-.btn-check:active + .btn,
-.btn-check:checked + .btn,
-.btn-check:checked + .btn:focus,
 a.btn,
 a.btn:focus,
 button.btn,
@@ -1411,226 +2216,38 @@ button.btn:focus {
   box-shadow: none !important;
 }
 
-/* Confirmation modal: restore clear keyboard focus rings */
-#SHOWTRAL_MODAL_CONFIRMATION .btn:focus,
-#SHOWTRAL_MODAL_CONFIRMATION .btn:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.85) !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18) !important;
+/* --- Network interfaces (client info modal) ------------------------------ */
+/* Cards and conditions reuse the audio card's classes; only what an address
+   needs differently lives here. */
+.SHOWTRAK_NET_ADDRESS {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-#SHOWTRAL_MODAL_CONFIRMATION #SHOWTRAK_CONFIRMATION_CONFIRM:focus,
-#SHOWTRAL_MODAL_CONFIRMATION #SHOWTRAK_CONFIRMATION_CONFIRM:focus-visible {
-  outline-color: rgba(220, 53, 69, 0.95) !important; /* match .btn-danger */
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.35) !important;
-}
-#SHOWTRAL_MODAL_CONFIRMATION #SHOWTRAK_CONFIRMATION_CANCEL:focus,
-#SHOWTRAL_MODAL_CONFIRMATION #SHOWTRAK_CONFIRMATION_CANCEL:focus-visible {
-  outline-color: rgba(108, 117, 125, 0.95) !important; /* match .btn-secondary */
-  box-shadow: 0 0 0 3px rgba(108, 117, 125, 0.35) !important;
-}
-
-/* Copy buttons inside form-floating fields */
-.form-floating.has-copy {
-  position: relative;
-}
-.form-floating.has-copy .copy-field-btn {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.6);
-  padding: 0;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-}
-.form-floating.has-copy .copy-field-btn:hover {
-  color: rgba(255, 255, 255, 0.92);
-}
-.form-floating.has-copy .copy-field-btn i {
-  font-size: 15px;
-  line-height: 1;
-}
-
-.SHOWTRAK_CLIENT_USB_DEVICE_CARD {
-  position: relative;
-  padding-right: 6.9rem !important;
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB {
-  position: absolute;
-  right: 0.6rem;
-  top: 50%;
-  transform: translateY(-50%);
-  min-width: 98px;
-  height: 30px;
-  padding: 0 0.65rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(220, 220, 220, 0.6);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  font-size: 12px;
-  font-weight: 700;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease;
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB .bi {
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB:hover {
-  color: rgba(255, 214, 102, 0.9);
-  background-color: rgba(255, 193, 7, 0.12);
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-critical {
-  color: #ffc107;
-  background-color: rgba(255, 193, 7, 0.2);
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-critical:hover {
-  color: #ffd54a;
-  background-color: rgba(255, 193, 7, 0.24);
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-disconnected-critical,
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-disconnected-critical:hover,
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-disconnected-critical:focus {
-  color: #ff6b6b;
-  background-color: rgba(220, 53, 69, 0.24);
-  cursor: pointer;
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-disconnected-critical:hover {
-  background-color: rgba(220, 53, 69, 0.28);
-}
-
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-unavailable,
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-unavailable:hover,
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-unavailable:focus,
-.SHOWTRAK_TOGGLE_CRITICAL_USB.is-unavailable:active {
-  cursor: not-allowed;
-  color: rgba(190, 190, 190, 0.5);
-  background-color: rgba(255, 255, 255, 0.05);
-}
-
-.SHOWTRAK_NET_IFACE_CARD {
-  position: relative;
-  text-align: left;
-}
-
-.SHOWTRAK_NET_IFACE_CARD.is-inactive {
-  opacity: 0.5;
-  filter: grayscale(0.45);
-}
-
-.SHOWTRAK_NET_IFACE_NAME {
-  font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.55);
-  text-align: left;
-}
-
-.SHOWTRAK_NET_IFACE_IP {
-  font-size: 1.08rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: left;
-  word-break: break-all;
-}
-
-.SHOWTRAK_NET_IFACE_META {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.56);
-  text-align: left;
-}
-
-.SHOWTRAK_NET_IFACE_KIND_BADGE {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 193, 7, 0.35);
-  background: rgba(255, 193, 7, 0.15);
-  color: #ffe08a;
-  font-size: 0.68rem;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  padding: 0.2rem 0.5rem;
-}
-
-/* Dark-themed USB critical-state popover */
-.SHOWTRAK_USB_POPOVER {
-  --bs-popover-bg: #0c091c;
-  --bs-popover-border-color: rgba(255, 255, 255, 0.14);
-  --bs-popover-header-bg: transparent;
-  --bs-popover-header-border-color: rgba(255, 255, 255, 0.14);
-  --bs-popover-body-padding-y: 0.5rem;
-  --bs-popover-body-padding-x: 0.75rem;
-  --bs-popover-max-width: 240px;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.SHOWTRAK_USB_POPOVER .popover-header {
-  display: none;
-}
-
-.SHOWTRAK_USB_POPOVER .popover-body {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.85rem;
-  line-height: 1.3;
-}
-
-.SHOWTRAK_USB_POPOVER .popover-arrow::before,
-.SHOWTRAK_USB_POPOVER .popover-arrow::after {
-  border-color: #0c091c;
-}
+/* Extracted from ShowTrak Server's src/UI/css/parts/04-1-confirm-dialogs.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
 .no-drag {
   -webkit-app-region: no-drag;
-}
-
-#APP_BOTTOM_BAR {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 36px;
-  background: #1d1a2f;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  z-index: 1000;
 }
 
 /* Compact bottom-center confirmation toast */
 #SHOWTRAK_CONFIRM_TOAST.confirm-toast {
   position: fixed;
   left: 50%;
-  bottom: 48px; /* sit above bottom bar */
+  bottom: calc(var(--bottom-bar-height) + 12px); /* sit above bottom bar */
   transform: translateX(-50%);
-  z-index: 1100;
+  z-index: var(--z-toast);
   width: min(560px, calc(100vw - 20px));
-  background:
-    radial-gradient(circle at 20% -70%, rgba(255, 181, 77, 0.2), transparent 70%),
-    linear-gradient(160deg, rgba(40, 35, 62, 0.98), rgba(25, 22, 42, 0.98));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--surface-3);
+  border: 0;
+  /* Its buttons sit about 10px in from its edge. */
+  --ctl-r: var(--item-r);
+  border-radius: calc(var(--item-r) + 10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
   color: #fff;
 }
+
 #SHOWTRAK_CONFIRM_TOAST .confirm-toast-body {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1638,550 +2255,109 @@ button.btn:focus {
   align-items: center;
   padding: 10px 12px;
 }
+
 #SHOWTRAK_CONFIRM_TOAST .confirm-toast-msg {
-  font-size: 13px;
+  font-size: var(--fs-md);
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--text-strong);
 }
+
 #SHOWTRAK_CONFIRM_TOAST .confirm-toast-actions {
   display: flex;
   gap: 8px;
 }
+
 #SHOWTRAK_CONFIRM_TOAST .btn {
   padding: 4px 10px;
 }
+
 #SHOWTRAK_CONFIRM_TOAST .btn:focus,
 #SHOWTRAK_CONFIRM_TOAST .btn:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.85) !important;
   outline-offset: 2px !important;
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18) !important;
 }
+
 #SHOWTRAK_CONFIRM_TOAST #CONFIRM_TOAST_CONFIRM:focus,
 #SHOWTRAK_CONFIRM_TOAST #CONFIRM_TOAST_CONFIRM:focus-visible {
-  outline-color: rgba(220, 53, 69, 0.95) !important;
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.35) !important;
+  outline-color: rgb(var(--danger-rgb) / 0.95) !important;
+  box-shadow: 0 0 0 3px rgb(var(--danger-rgb) / 0.35) !important;
 }
-
-/* Right-side script execution toast */
-#EXECUTION_TOAST.exec-toast {
-  position: fixed;
-  right: 10px;
-  top: 56px; /* below top dragbar */
-  width: 360px;
-  max-height: calc(100vh - 80px);
-  overflow: auto;
-  z-index: 1100;
-  background: rgba(29, 26, 47, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-  color: #fff;
-}
-#EXECUTION_TOAST .exec-toast-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-#EXECUTION_TOAST .exec-toast-header .exec-toast-close {
-  line-height: 1;
-  padding: 0 6px;
-  font-weight: 700;
-}
-#EXECUTION_TOAST .exec-toast-body {
-  padding: 8px;
-  display: grid;
-  gap: 8px;
-}
-
-.exec-deploy-summary {
-  background: rgba(60, 175, 130, 0.12);
-  border: 1px solid rgba(60, 175, 130, 0.35);
-  border-radius: 8px;
-  padding: 8px;
-  display: grid;
-  gap: 8px;
-}
-.exec-deploy-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.exec-deploy-progress {
-  height: 9px;
-  margin: 0;
-  background: rgba(255, 255, 255, 0.1);
-}
-.exec-deploy-meta {
-  font-size: 11px;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: rgba(255, 255, 255, 0.9);
-}
-.exec-deploy-failures {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding-top: 8px;
-}
-.exec-deploy-failures-title {
-  font-size: 11px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-.exec-deploy-failures ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 6px;
-}
-.exec-deploy-failures li {
-  display: grid;
-  gap: 4px;
-}
-.exec-deploy-fail-reason {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(255, 0, 0, 0.14);
-  border-radius: 6px;
-  padding: 4px 6px;
-  word-break: break-word;
-}
-
-.exec-item {
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 8px;
-}
-.exec-row {
-  display: flex;
-  align-items: center;
-  height: 2rem !important;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 8px;
-}
-.exec-left {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.exec-right {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.exec-error {
-  font-size: 10px;
-  margin: 0;
-  padding: 8px;
-  background: rgba(255, 0, 0, 0.07);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
-  white-space: pre-wrap;
-}
-.exec-toggle {
-  padding: 2px 8px !important;
-}
-.exec-actions {
-  width: 22px;
-  display: flex;
-  justify-content: flex-end;
-}
-.exec-btn-icon {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: #ffd86b;
-  padding: 0;
-  cursor: pointer;
-}
-.exec-btn-icon i {
-  font-size: 14px;
-  line-height: 1;
-}
-.exec-btn-icon:hover {
-  background: transparent;
-}
-/* success check icon */
-.exec-success {
-  color: #28a745;
-}
-/* removed exec-info popover styling; modal used instead */
-
-/* Small badge sizing harmony */
-#EXECUTION_TOAST .badge {
-  font-size: 11px;
-}
-
-/* tiny duration text next to icons */
-.exec-duration {
-  opacity: 0.9;
-}
-
-#NETWORK_DISCOVERY_RESULTS {
-  border-radius: 0.6rem;
-  background: rgba(255, 255, 255, 0.02);
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.NETWORK_DISCOVERY_TABLE_WRAP {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  border-radius: 0.6rem;
-}
-.NETWORK_DISCOVERY_TABLE {
-  color: #fff;
-  border-collapse: collapse;
-}
-.NETWORK_DISCOVERY_TABLE thead th {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background-color: #27233b;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 0.45rem;
-  padding-bottom: 0.45rem;
-}
-.NETWORK_DISCOVERY_TABLE tbody td {
-  border-top: 0;
-  font-size: 12px;
-  vertical-align: middle;
-  background: transparent;
-  padding-top: 0.55rem;
-  padding-bottom: 0.55rem;
-}
-.NETWORK_DISCOVERY_TABLE thead th:first-child,
-.NETWORK_DISCOVERY_TABLE tbody td:first-child {
-  padding-left: 0.75rem;
-}
-.NETWORK_DISCOVERY_TABLE thead th:last-child,
-.NETWORK_DISCOVERY_TABLE tbody td:last-child {
-  padding-right: 0.75rem;
-}
-.NETWORK_DISCOVERY_TABLE tbody tr:nth-child(odd) td {
-  background: rgba(255, 255, 255, 0.03);
-}
-.NETWORK_DISCOVERY_TABLE tbody tr:nth-child(even) td {
-  background: rgba(255, 255, 255, 0.075);
-}
-.NETWORK_DISCOVERY_TABLE tbody tr:hover td {
-  background: rgba(255, 255, 255, 0.12);
-}
-.NETWORK_DISCOVERY_TABLE .nd-name {
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.2;
-}
-.NETWORK_DISCOVERY_TABLE .nd-address {
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 12px;
-}
-.NETWORK_DISCOVERY_TABLE .nd-details {
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 11px;
-  line-height: 1.3;
-  word-break: break-word;
-}
-#NETWORK_DISCOVERY_TOGGLE_SCAN {
-  width: 100%;
-  position: relative;
-  overflow: hidden;
-  border: 0 !important;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.24) 0,
-    rgba(255, 255, 255, 0.24) var(--scan-progress, 0%),
-    rgba(255, 255, 255, 0.1) var(--scan-progress, 0%),
-    rgba(255, 255, 255, 0.1) 100%
-  ) !important;
-}
-
-#SHOWTRAK_MODAL_NETWORK_DISCOVERY .modal-dialog {
-  position: fixed;
-  top: calc(2rem + 12px);
-  bottom: calc(36px + 20px);
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding-top: 0 !important;
-  height: auto;
-  width: min(800px, calc(100vw - 24px));
-  max-width: none;
-}
-
-#SHOWTRAK_MODAL_NETWORK_DISCOVERY .modal-content {
-  height: 100%;
-}
-
-#SHOWTRAK_MODAL_NETWORK_DISCOVERY .modal-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.osc-http-debug-modal-content {
-  background:
-    radial-gradient(circle at top right, rgba(91, 204, 255, 0.1), transparent 30%),
-    linear-gradient(180deg, #140f25 0%, #0a0d18 100%) !important;
-}
-
-.osc-http-debug-modal-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  min-height: 0;
-}
-
-.osc-http-debug-terminal {
-  min-height: min(60vh, 540px);
-  max-height: min(60vh, 540px);
-  overflow: auto;
-  padding: 0.9rem;
-  border-radius: 0.9rem;
-  border: 1px solid rgba(148, 211, 255, 0.16);
-  background:
-    linear-gradient(180deg, rgba(6, 10, 17, 0.98), rgba(11, 18, 29, 0.98)),
-    repeating-linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.03) 0,
-      rgba(255, 255, 255, 0.03) 1px,
-      transparent 1px,
-      transparent 28px
-    );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 12px 30px rgba(0, 0, 0, 0.32);
-  font-family: 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
-}
-
-.osc-http-debug-empty {
-  color: rgba(199, 216, 237, 0.6);
-  font-size: 0.9rem;
-}
-
-.osc-http-debug-line {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: 0.65rem;
-  align-items: start;
-  padding: 0.2rem 0;
-  color: rgba(238, 245, 255, 0.92);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.osc-http-debug-line + .osc-http-debug-line {
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-.osc-http-debug-status {
-  width: 1.2rem;
-  text-align: center;
-  font-weight: 700;
-}
-
-.osc-http-debug-line.is-valid .osc-http-debug-status {
-  color: #59d98e;
-}
-
-.osc-http-debug-line.is-invalid .osc-http-debug-status {
-  color: #ff6b6b;
-}
-
-.osc-http-debug-meta {
-  color: rgba(154, 176, 202, 0.78);
-  white-space: nowrap;
-}
-
-.osc-http-debug-text {
-  min-width: 0;
-  word-break: break-word;
-}
-
-.osc-http-debug-summary {
-  color: rgba(244, 249, 255, 0.95);
-}
-
-.osc-http-debug-detail {
-  color: rgba(132, 220, 255, 0.82);
-  margin-left: 0.45rem;
-}
-
-.osc-route-card {
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-}
+/* Extracted from ShowTrak Server's src/UI/css/parts/04-3-discovery-debug.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
 .osc-action-card {
   border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
-.osc-action-protocol-block {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.osc-action-protocol-label {
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 700;
-}
-
-.osc-action-protocol-content {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.osc-action-route-row {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.55rem;
-  border-radius: 0.55rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.osc-action-route-methods {
-  color: rgba(177, 196, 221, 0.85);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-
-.osc-action-route-unavailable {
-  color: rgba(211, 190, 190, 0.74);
-  font-size: 0.84rem;
-  padding: 0.55rem;
-  border-radius: 0.55rem;
-  background: rgba(255, 130, 130, 0.07);
-  border: 1px dashed rgba(255, 130, 130, 0.25);
+.osc-action-title {
+  line-height: 1.2;
 }
 
 .osc-route-path {
   display: block;
   overflow-x: auto;
   white-space: nowrap;
-}
-
-.osc-route-query-wrap {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 0.15rem;
   padding: 0.55rem;
-  border-radius: 0.55rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--item-r);
+  background: var(--surface-ghost);
 }
+/* Extracted from ShowTrak Server's src/UI/css/parts/04-4-alert-toasts-tiles.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
-.osc-route-query-grid {
-  display: grid;
-  grid-template-columns: minmax(110px, 1fr) minmax(110px, 0.8fr) minmax(200px, 1.8fr);
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 0.82rem;
-}
-
-.osc-route-query-header {
-  color: rgba(255, 255, 255, 0.62);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-size: 0.72rem;
-}
-
-.osc-route-query-row {
-  color: rgba(238, 245, 255, 0.92);
-}
-
-.osc-route-query-key {
-  color: rgba(132, 220, 255, 0.9);
-  font-family: 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
-}
-
-.osc-route-query-type {
-  color: rgba(255, 214, 133, 0.92);
-}
-
-.osc-route-query-example {
-  color: rgba(211, 226, 246, 0.88);
-  font-family: 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
-}
-
-@media (max-width: 720px) {
-  .osc-route-query-grid {
-    grid-template-columns: 1fr;
-    gap: 0.2rem;
-  }
-
-  .osc-route-query-header {
-    display: none;
-  }
-}
-
-.alert-toast-host,
 #ALERTS_TOAST_HOST {
   position: fixed;
   top: 56px; /* below dragbar */
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1200;
+  z-index: var(--z-banner);
   display: grid;
   gap: 10px;
   width: min(680px, calc(100vw - 20px));
   pointer-events: none;
 }
+
 .alert-toast {
   pointer-events: auto;
-  background:
-    radial-gradient(
-      circle at 90% -10%,
-      color-mix(in srgb, var(--alert-accent) 24%, transparent),
-      transparent 48%
-    ),
-    linear-gradient(165deg, rgba(38, 34, 59, 0.98), rgba(23, 20, 40, 0.98));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  padding: 11px;
+  background: var(--surface-3);
+  border: 0;
+  /* Its icon (--item-r) sits 10px in. */
+  border-radius: calc(var(--item-r) + 10px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  padding: 10px;
   animation: alert-toast-enter 220ms ease-out;
+}
+
+.alert-toast:hover {
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
 }
 
 /* Upsize icon and text specifically for toasts */
 .alert-toast .alert-icon {
   width: 30px;
   height: 30px;
+  border-radius: var(--item-r);
 }
+
 .alert-toast .alert-icon i {
   font-size: 17px;
 }
+
 .alert-toast .alert-content {
   min-height: 30px;
-  font-size: 13.5px;
+  font-size: var(--fs-lg);
   line-height: 1.35;
 }
+
 .alert-toast .alert-content strong {
-  font-size: 14px;
+  font-size: var(--fs-lg);
   line-height: 1.3;
 }
+
 .alert-toast .btn-dismiss {
   padding: 3px 8px;
 }
@@ -2192,10 +2368,12 @@ button.btn:focus {
   align-content: center;
   min-height: 30px;
 }
+
 .alert-toast.single-line .alert-content > div:first-child strong {
   font-size: 16px;
   line-height: 1.2;
 }
+
 .alert-toast.single-line {
   padding-top: 10px;
   padding-bottom: 10px;
@@ -2215,7 +2393,7 @@ button.btn:focus {
 @media (max-width: 768px) {
   #ALERTS_TRAY.alerts-tray {
     right: 8px;
-    bottom: 44px;
+    bottom: calc(var(--bottom-bar-height) + 8px);
     width: calc(100vw - 16px);
     max-height: min(68vh, 560px);
   }
@@ -2226,7 +2404,7 @@ button.btn:focus {
 
   #SHOWTRAK_CONFIRM_TOAST.confirm-toast {
     width: calc(100vw - 16px);
-    bottom: 44px;
+    bottom: calc(var(--bottom-bar-height) + 8px);
   }
 
   #SHOWTRAK_CONFIRM_TOAST .confirm-toast-body {
@@ -2246,969 +2424,111 @@ button.btn:focus {
     animation: none;
   }
 }
+/* Extracted from ShowTrak Server's src/UI/css/parts/05-1-tiles.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* Solid tile colours for Grid and Compact.
+ *
+ * The status colours above are translucent, so a tile took on its group's
+ * tint: green on a red-tinted group read as olive, and the same state looked
+ * different from group to group. Here each state is the same colour already
+ * composited over the plain (untinted) group background, so a tile looks
+ * exactly as it did in an untinted group, whatever group it is in.
+ *
+ * The mixes read the same --status-*-rgb hue and --status-*-a strength as
+ * the translucent --status-* colours (01-base.css), so the two cannot drift.
+ * Solid colours rather than a layered background, so a change of state still
+ * fades.
+ *
+ * Not the list view, whose rows are neutral and whose groups are untinted, and
+ * not an identifying tile, whose pulse animates its background. */
+:root {
+  --tile-solid-base: var(--surface-1);
+  --tile-solid-offline: color-mix(
+    in srgb,
+    rgb(var(--status-offline-rgb)) var(--status-offline-a),
+    var(--tile-solid-base)
+  );
+  --tile-solid-online: color-mix(
+    in srgb,
+    rgb(var(--status-online-rgb)) var(--status-online-a),
+    var(--tile-solid-base)
+  );
+  --tile-solid-degraded: color-mix(
+    in srgb,
+    rgb(var(--status-degraded-rgb)) var(--status-degraded-a),
+    var(--tile-solid-base)
+  );
+  --tile-solid-idle: color-mix(
+    in srgb,
+    rgb(var(--status-idle-rgb)) var(--status-idle-a),
+    var(--tile-solid-base)
+  );
+  --tile-solid-pending: color-mix(
+    in srgb,
+    rgb(var(--status-pending-rgb)) var(--status-pending-a),
+    var(--tile-solid-base)
+  );
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/05-3-groups-scripts.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
 
-.SHOWTRAK_PC {
-  width: 218px;
-  height: var(--tile-expanded-height);
-  min-height: var(--tile-expanded-height);
-  box-sizing: border-box;
-  display: grid;
-  align-content: center;
-  gap: 0.1rem;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: transparent 2px solid;
-  transition:
-    width 180ms ease,
-    padding 180ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease,
-    gap 180ms ease;
-  background-color: rgba(255, 0, 0, 0.24);
-  cursor: pointer !important;
-  position: relative; /* allow overlay positioning */
-}
-
-.SHOWTRAK_PC > [data-type='Hostname'],
-.SHOWTRAK_PC > [data-type='IP'],
-.SHOWTRAK_PC > .SHOWTRAK_PC_STATUS {
-  overflow: hidden;
-  max-height: 64px;
-  opacity: 1;
-  transition:
-    max-height 180ms ease,
-    opacity 140ms ease,
-    margin 180ms ease;
-}
-
-.SHOWTRAK_PC > [data-type='Nickname'] {
-  transition:
-    font-size 180ms ease,
-    line-height 180ms ease;
-}
-
-.SHOWTRAK_PC > [data-type='Nickname'],
-.SHOWTRAK_PC > [data-type='Name'] {
-  font-size: var(--tile-name-font-size);
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.SHOWTRAK_PC > [data-type='Hostname'],
-.SHOWTRAK_PC.PENDING > [data-type='PENDING_HOSTNAME'] {
-  font-size: var(--tile-hostname-font-size);
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.SHOWTRAK_PC:hover {
-  border-color: rgba(255, 255, 255, 0.4) !important;
-}
-
-.SHOWTRAK_PC.SELECTED {
-  /* background-color: rgba(255, 22, 22, 0.1) !important; */
-  border-color: rgba(255, 255, 255, 1) !important;
-}
-
-.SHOWTRAK_PC.ONLINE {
-  background-color: var(--client-online-bg) !important;
-}
-
-.SHOWTRAK_PC.IDLE {
-  background-color: rgba(64, 64, 64, 0.5) !important;
-}
-
-/* Monitoring target above its DegradedThresholdMs setting. Listed after ONLINE
- * so it wins when both classes are toggled mid-update. */
-.SHOWTRAK_PC.DEGRADED {
-  background-color: rgba(255, 140, 0, 0.32) !important;
-}
-
-/* Pending adoption tile style: blue tint */
-.SHOWTRAK_PC.PENDING {
-  background-color: rgba(0, 123, 255, 0.25) !important;
-}
-
-.SHOWTRAK_PC_STATUS {
-  height: var(--tile-status-height) !important;
-  min-height: var(--tile-status-height);
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  line-height: 1.25;
-  color: rgba(255, 255, 255, 0.6);
-  align-items: center;
-}
-
-.SHOWTRAK_PC_STATUS h7,
-.SHOWTRAK_PC_STATUS [data-type='DEGRADED_WARNING'],
-.SHOWTRAK_PC_STATUS [data-type='DUMMY_IDLE_LABEL'],
-.SHOWTRAK_PC_STATUS [data-type='DUMMY_ONLINE_LABEL'] {
-  display: block;
-  line-height: 1.25;
-  width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.SHOWTRAK_PC_STATUS[data-type='INDICATOR_OFFLINE'] {
-  height: var(--tile-status-height) !important;
-  min-height: var(--tile-status-height);
-  line-height: 1.2;
-  justify-items: center;
-}
-
-.SHOWTRAK_PC_STATUS[data-type='INDICATOR_OFFLINE'] > [data-type='OFFLINE_SINCE'] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.SHOWTRAK_PC_STATUS[data-type='INDICATOR_OFFLINE'] .badge {
-  line-height: 1.1;
-}
-
-.SHOWTRAK_PC_STATUS > .progress:first-of-type {
-  margin-top: 0.2rem;
-}
-
-.SHOWTRAK_PC_STATUS[data-type='INDICATOR_ONLINE'] {
-  row-gap: 0.35rem !important;
-}
-
-.SHOWTRAK_PC_PLACEHOLDER {
-  width: 220px;
-  display: grid;
-  border-radius: 0.5rem;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.6);
-  padding: 2rem;
-  border: transparent 2px solid;
-  background-color: rgba(255, 255, 255, 0.03);
-  cursor: no-drop;
-  transition:
-    width 180ms ease,
-    padding 180ms ease,
-    opacity 180ms ease;
-}
-
-.group-drop-zone {
-  transition:
-    padding 180ms ease,
-    gap 180ms ease,
-    margin 180ms ease;
-}
-
-.GROUP_TITLE_CLICKABLE {
-  transition: margin 180ms ease;
-}
-
-body.compact-mode .group-drop-zone {
-  padding: 0.5rem !important;
-  gap: 0.5rem !important;
-  margin: 0.5rem 0.5rem 0 0.5rem !important;
-}
-
-body.compact-mode .GROUP_TITLE_CLICKABLE {
-  margin: 0.5rem 0 0 0.5rem !important;
-  padding: 0 0.5rem;
-  min-height: 2rem;
-  width: 120px;
-  min-width: 120px;
-  max-width: 120px;
-  flex: 0 0 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-body.compact-mode .GROUP_TITLE_CLICKABLE > div {
-  height: auto !important;
-  width: 100%;
-  justify-content: center;
-}
-
-body.compact-mode .GROUP_TITLE {
-  writing-mode: horizontal-tb;
-  transform: none;
-  letter-spacing: 0.04rem;
-  font-size: 0.72rem;
-  line-height: 1;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-}
-
-body.compact-mode .SHOWTRAK_PC,
-body.compact-mode .SHOWTRAK_PC_PLACEHOLDER {
-  width: 254px;
-  height: 36px;
-  min-height: 36px;
-  box-sizing: border-box;
-}
-
-body.compact-mode .SHOWTRAK_PC {
-  padding: 0.35rem 0.45rem;
-  gap: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-body.compact-mode .SHOWTRAK_PC > [data-type='Hostname'],
-body.compact-mode .SHOWTRAK_PC > [data-type='IP'],
-body.compact-mode .SHOWTRAK_PC > .SHOWTRAK_PC_STATUS {
-  max-height: 0;
-  opacity: 0;
-  margin: 0 !important;
-}
-
-body.compact-mode .SHOWTRAK_PC > [data-type='Hostname'],
-body.compact-mode .SHOWTRAK_PC > [data-type='IP'],
-body.compact-mode .SHOWTRAK_PC > .SHOWTRAK_PC_STATUS {
-  display: none !important;
-}
-
-body.compact-mode .SHOWTRAK_PC > [data-type='Nickname'],
-body.compact-mode .SHOWTRAK_PC > [data-type='Name'] {
-  font-size: var(--tile-name-font-size);
-  line-height: 1.2;
-  margin: 0;
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.SHOWTRAK_PC > .CLIENT_TILE_COMPACT_STATUS {
-  display: none;
-}
-
-body.compact-mode .SHOWTRAK_PC > .CLIENT_TILE_COMPACT_STATUS:not(.d-none) {
-  display: inline-flex !important;
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 0;
-  margin: 0 0 0 auto !important;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-body.compact-mode .SHOWTRAK_PC.PENDING > [data-type='PENDING_HOSTNAME'] {
-  display: none !important;
-}
-
-body.compact-mode .SHOWTRAK_PC.PENDING > [data-type='PENDING_IP'] {
-  display: block !important;
-  margin: 0;
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: left;
-  font-size: 1rem;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-body.compact-mode .SHOWTRAK_PC.PENDING > [data-type='PENDING_ACTION'] {
-  display: block !important;
-  flex: 0 0 auto;
-  margin-left: 0.5rem;
-}
-
-body.compact-mode .SHOWTRAK_PC > .SHOWTRAK_PC_STATUS[data-type='INDICATOR_OFFLINE']:not(.d-none) {
-  max-height: none;
-  opacity: 1;
-  display: inline-flex !important;
-  flex: 0 0 auto;
-  margin: 0 0 0 0.5rem !important;
-  min-height: 0;
-  align-items: center;
-}
-
-body.compact-mode
-  .SHOWTRAK_PC
-  > .SHOWTRAK_PC_STATUS[data-type='INDICATOR_OFFLINE']
-  > [data-type='OFFLINE_SINCE'] {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0;
-  line-height: 1;
-}
-
-body.compact-mode
-  .SHOWTRAK_PC
-  > .SHOWTRAK_PC_STATUS[data-type='INDICATOR_OFFLINE']
-  > [data-type='OFFLINE_SINCE']
-  .badge {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-body.compact-mode .SHOWTRAK_PC_PLACEHOLDER {
-  padding: 0.35rem 0.45rem !important;
-  gap: 0;
-  min-height: 0;
-  align-content: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-body.compact-mode .SHOWTRAK_PC_PLACEHOLDER h5 {
-  font-size: 1rem;
-  line-height: 1.2;
-  margin: 0 !important;
-}
-
-body.compact-mode .SHOWTRAK_PC_PLACEHOLDER p {
-  display: none;
-}
-
-/* --- Monitoring target tiles --- */
-/* Status text uses a slightly smaller font so values like "1234 ms" don't
- * get truncated by the fixed tile width. */
-.SHOWTRAK_PC.MONITOR .SHOWTRAK_PC_STATUS {
-  font-size: 11px !important;
-}
-
-/* The monitoring method label should always read clearly in white,
- * regardless of online/offline state. */
-.SHOWTRAK_PC.MONITOR > [data-type='Method'] {
-  color: #fff !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04rem;
-}
-
-/* Inline latency badge used only in compact mode; hidden by default. */
-.SHOWTRAK_PC.MONITOR > .MONITOR_COMPACT_LATENCY {
-  display: none;
-}
-
-body.compact-mode .SHOWTRAK_PC.MONITOR {
-  justify-content: space-between;
-}
-
-/* Hide the verbose monitor fields in compact mode; show just Name + latency. */
-body.compact-mode .SHOWTRAK_PC.MONITOR > [data-type='Method'],
-body.compact-mode .SHOWTRAK_PC.MONITOR > [data-type='Address'],
-body.compact-mode .SHOWTRAK_PC.MONITOR > .SHOWTRAK_PC_STATUS {
-  display: none !important;
-}
-
-body.compact-mode .SHOWTRAK_PC.MONITOR > [data-type='Nickname'],
-body.compact-mode .SHOWTRAK_PC.MONITOR > [data-type='Name'] {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-  text-align: left;
-  font-size: 1rem;
-  line-height: 1.2;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-body.compact-mode .SHOWTRAK_PC.MONITOR > .MONITOR_COMPACT_LATENCY {
-  display: inline-block;
-  flex: 0 0 auto;
-  margin-left: 0.5rem;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* --- Dummy client tiles --- */
-/* In compact mode only the name + a short status badge should remain; hide the
- * "Dummy" type label (the IP line and status indicator rows are already hidden
- * by the shared compact rules above, and the offline timer is re-shown). */
-body.compact-mode .SHOWTRAK_PC.DUMMY > [data-type='DummyLabel'] {
-  display: none !important;
-}
-
-/* Ensure dummy names stay left aligned in compact mode. */
-body.compact-mode .SHOWTRAK_PC.DUMMY > [data-type='Name'] {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-  text-align: left !important;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#SHOWTRAK_MONITOR_HISTORY_MODAL .modal-body {
-  text-align: left;
-}
-
-.monitor-history-range .btn {
-  font-size: 12px;
-}
-
-#MONITOR_HISTORY_GRAPH_PANEL {
-  position: relative;
-}
-
-#MONITOR_HISTORY_CANVAS {
-  display: block;
-  width: 100%;
-  min-height: 155px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: radial-gradient(circle at top, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-}
-
-#MONITOR_HISTORY_EMPTY {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.75);
-  padding: 1rem;
-  pointer-events: none;
-}
-
-#MONITOR_HISTORY_TOOLTIP {
-  position: absolute;
-  z-index: 5;
-  min-width: 150px;
-  max-width: 260px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(17, 22, 29, 0.94);
-  color: rgba(255, 255, 255, 0.94);
-  padding: 0.4rem 0.5rem;
-  font-size: 11px;
-  line-height: 1.3;
-  text-align: left;
-  pointer-events: none;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.38);
-}
-
-#MONITOR_HISTORY_TOOLTIP .monitor-tooltip-title {
-  font-weight: 700;
-  margin-bottom: 0.2rem;
-}
-
-#MONITOR_HISTORY_TOOLTIP .monitor-tooltip-row {
-  opacity: 0.95;
-}
-
-.monitor-history-summary {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.monitor-history-legend {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.9rem;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.monitor-history-legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.status-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-}
-
-.status-dot-online {
-  background: rgba(32, 201, 151, 0.92);
-}
-
-.status-dot-degraded {
-  background: rgba(255, 193, 7, 0.95);
-}
-
-.status-dot-offline {
-  background: rgba(220, 53, 69, 0.95);
-}
-
-/* Drag-and-drop visuals */
-.group-drop-zone.dnd-over {
-  outline: 2px dashed rgba(255, 255, 255, 0.18);
-  outline-offset: -6px;
-  background-color: rgba(255, 255, 255, 0.04) !important;
-}
-.dnd-ghost {
-  box-sizing: border-box;
-  border: 2px dashed rgba(255, 255, 255, 0.7);
-  border-radius: 8px;
-  background: transparent;
-  opacity: 0.9;
-  margin: 2px 0;
-}
-.dnd-ghost.dnd-ghost--online {
-  background-color: var(--client-online-bg);
-}
-.dnd-ghost.dnd-ghost--idle {
-  background-color: rgba(64, 64, 64, 0.5);
-}
-.dnd-ghost.dnd-ghost--degraded {
-  background-color: rgba(255, 140, 0, 0.32);
-}
-.dnd-ghost.dnd-ghost--pending {
-  background-color: rgba(0, 123, 255, 0.25);
-}
-.dnd-ghost.dnd-ghost--monitor {
-  border-style: dashed;
-}
-.dnd-ghost.dnd-ghost--dummy {
-  border-style: dotted;
-}
-.SHOWTRAK_PC.dragging {
-  opacity: 0.6;
-}
-
-/* Edit cog overlay for client tiles (visible only in EDIT mode) */
-.CLIENT_TILE_COG {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  border: none;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.9);
-  opacity: 0; /* hidden by default (SHOW mode) */
-  pointer-events: none; /* do not intercept clicks when hidden */
-  transform: scale(0.96);
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease,
-    color 160ms ease;
-  z-index: 2;
-}
-.CLIENT_TILE_COG i {
-  font-size: 14px;
-  line-height: 1;
-}
-/* In compact mode, vertically center the cog instead of anchoring to top */
-body.compact-mode .CLIENT_TILE_COG {
-  top: 50%;
-  transform: translateY(-50%) scale(0.96);
-}
-body.compact-mode.mode-edit .SHOWTRAK_PC:hover > .CLIENT_TILE_COG {
-  transform: translateY(-50%) scale(1);
-}
-body.compact-mode.mode-edit .CLIENT_TILE_COG:focus-visible {
-  transform: translateY(-50%) scale(1);
-}
-
-/* Show cog only while hovering a tile in EDIT mode (no layout shift) */
-body.mode-edit .SHOWTRAK_PC:hover > .CLIENT_TILE_COG {
-  opacity: 1;
-  transform: scale(1);
-  pointer-events: auto;
-}
-/* Also show when cog is keyboard focused in EDIT mode */
-body.mode-edit .CLIENT_TILE_COG:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-  pointer-events: auto;
-}
-.CLIENT_TILE_COG:hover {
-  color: #ffffff;
-}
-
-/* No standalone #MODE_SWITCH positioning; switch sits in bottom bar */
-/* removed old toggle styles (.mode-switch ...) */
-
-/* ------------------------------------------------------------------ */
-/* Group Manager modal                                                */
-/* ------------------------------------------------------------------ */
-.GROUP_MANAGER_GROUP_ITEM {
-  transition: background-color 140ms ease;
-}
-.GROUP_MANAGER_GROUP_ITEM[draggable='true'] {
-  cursor: grab;
-}
-.GROUP_MANAGER_GROUP_ITEM.dragging {
-  opacity: 0.5;
-}
-.GROUP_MANAGER_GROUP_ITEM:hover {
-  background-color: rgba(255, 255, 255, 0.09) !important;
-}
-.GROUP_MANAGER_GROUP_TOGGLE {
-  background: transparent;
-  color: inherit;
-  padding: 0;
-}
-.GROUP_MANAGER_GROUP_OPEN {
-  background: transparent;
-  color: inherit;
-  padding: 0;
-}
-.group-manager-grip {
-  display: inline-flex;
-  align-items: center;
-  color: rgba(255, 255, 255, 0.4);
-  cursor: grab;
-  font-size: 1.05rem;
-  line-height: 1;
-}
-.group-manager-grip i {
-  pointer-events: none;
-}
-.GROUP_MANAGER_GROUP_BODY {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 10px;
-}
-.group-manager-chevron {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.3);
-  transition: transform 140ms ease;
-}
-.group-manager-chevron.expanded {
-  transform: rotate(90deg);
-}
-.group-manager-member-list {
-  max-height: 180px;
-  overflow-y: auto;
-}
-.group-manager-member-row {
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-}
-.group-manager-member-remove {
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 1rem;
-  padding: 3px 8px;
-  border-radius: 6px;
-  transition: color 140ms ease, background 140ms ease;
-}
-.group-manager-member-remove:hover {
-  color: #dc3545;
-  background: rgba(220, 53, 69, 0.12);
-}
-.GROUP_MANAGER_GROUP_ITEM_DEFAULT {
-  cursor: default;
-}
-.group-manager-editor-id-field {
-  position: relative;
-}
-.group-manager-client-header {
-  padding: 0 8px;
-  font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.5);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.group-manager-client-row {
-  padding: 7px 8px;
-}
-.group-manager-client-col {
-  min-width: 0;
-  display: inline-block;
-}
-.group-manager-client-col-name {
-  flex: 2 1 0;
-  text-align: left;
-}
-.group-manager-client-col-hostname {
-  flex: 2 1 0;
-}
-.group-manager-client-col-ip {
-  flex: 1.5 1 0;
-}
-.group-manager-client-col-action {
-  flex: 0 0 42px;
-}
-
-/* ------------------------------------------------------------------ */
-/* Script Manager modal                                               */
-/* ------------------------------------------------------------------ */
-.script-manager-item {
-  transition: background-color 140ms ease;
-  cursor: pointer;
-  overflow: hidden;
-  position: relative;
-}
-.script-manager-item:hover {
-  background-color: rgba(255, 255, 255, 0.09) !important;
-}
-.script-manager-item.dragging {
-  opacity: 0.5;
-}
-.script-manager-item-invalid {
-  border: 1px solid rgba(220, 53, 69, 0.5);
-  background-color: rgba(220, 53, 69, 0.1) !important;
-}
-.script-manager-item-disabled {
-  opacity: 0.45;
-}
-.script-manager-item-id {
-  font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.35);
-  font-weight: 400;
-  line-height: 1.2;
-  margin-bottom: 1px;
-}
-.script-manager-item-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.script-manager-item-desc {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.5);
-  margin-top: 1px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .script-manager-chevron {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.3);
+  font-size: var(--fs-lg);
+  color: var(--text-faint);
   flex-shrink: 0;
 }
-/* Coloured left-edge accent strip driven by --script-accent CSS var */
-.script-manager-accent-strip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--script-accent, transparent);
-  border-radius: 6px 0 0 6px;
-}
+
 .script-manager-grip {
   display: inline-flex;
   align-items: center;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-subtle);
   cursor: grab;
   font-size: 1.1rem;
   padding-top: 1px;
 }
+
 .script-manager-grip:active {
   cursor: grabbing;
 }
-.script-manager-os-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.script-manager-os-chip {
+
+/* Script icon badge, tinted with the script's accent colour */
+.script-manager-item-icon {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.55);
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  /* Sits in its row's padding. */
+  border-radius: var(--item-r);
+  font-size: 1.05rem;
+  color: var(--script-accent, var(--text-secondary));
+  background: color-mix(in srgb, var(--script-accent, #7f8c8d) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--script-accent, #7f8c8d) 32%, transparent);
 }
-.script-manager-os-chip i {
-  font-size: 0.85rem;
-}
-.script-manager-os-chip.compatible {
-  background: rgba(40, 209, 124, 0.16);
-  border-color: rgba(40, 209, 124, 0.4);
-  color: #9af0c4;
-}
-.script-manager-os-chip.broken {
-  background: rgba(255, 193, 7, 0.14);
-  border-color: rgba(255, 193, 7, 0.4);
-  color: #ffe08a;
-}
-.script-manager-os-chip.missing {
-  background: rgba(220, 53, 69, 0.14);
-  border-color: rgba(220, 53, 69, 0.4);
-  color: #ffb3bc;
-}
-.script-manager-os-empty {
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.4);
-}
-.script-manager-platform-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: 90px;
-  flex: 0 0 90px;
-  font-size: 0.85rem;
-}
-.script-manager-platform-label i {
-  opacity: 0.8;
-}
-.script-manager-platform-select {
-  flex: 1 1 auto;
-}
-.script-manager-platform-args {
-  flex: 1 1 240px;
-  min-width: 180px;
-}
-@media (max-width: 768px) {
-  .script-manager-platform-row {
-    flex-wrap: wrap;
-  }
-  .script-manager-platform-label {
-    flex: 1 0 100%;
-    width: 100%;
-  }
-  .script-manager-platform-select,
-  .script-manager-platform-args {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-}
-.script-manager-file-row {
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-}
-.script-manager-file-row i {
-  opacity: 0.75;
-}
-.script-manager-file-edit-btn {
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.82rem;
-  padding: 2px 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: color 150ms ease, background 150ms ease;
-}
-.script-manager-file-edit-btn:hover {
-  color: #4aa3ff;
-  background: rgba(74, 163, 255, 0.12);
-}
-.script-manager-file-run-btn {
-  background: transparent;
-  border: none;
-  color: rgba(106, 217, 138, 0.8);
-  font-size: 0.82rem;
-  padding: 2px 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: color 150ms ease, background 150ms ease, opacity 150ms ease;
-}
-.script-manager-file-run-btn:hover {
-  color: #8ce6a8;
-  background: rgba(46, 204, 113, 0.12);
-}
-.script-manager-file-run-btn:disabled {
-  color: rgba(255, 255, 255, 0.35);
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-.script-manager-issues {
-  display: grid;
-  gap: 6px;
-  border-radius: 10px;
-  padding: 11px 13px;
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-.script-manager-issues.info {
-  background: rgba(74, 163, 255, 0.12);
-  border: 1px solid rgba(74, 163, 255, 0.35);
-  color: #bcd9ff;
-}
-.script-manager-issues.error {
-  background: rgba(220, 53, 69, 0.14);
-  border: 1px solid rgba(220, 53, 69, 0.4);
-  color: #ffb3bc;
-}
-.script-manager-issues ul {
-  padding-left: 18px;
-}
-/* Delete button in the Script Manager editor header */
-.script-manager-delete-btn {
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 1rem;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-}
-.script-manager-delete-btn:hover {
-  color: #dc3545;
-  background: rgba(220, 53, 69, 0.12);
-}
-.script-manager-folder-btn {
-  background: transparent;
-  border: none;
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 1rem;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
-}
-.script-manager-folder-btn:hover {
-  color: #4aa3ff;
-  background: rgba(74, 163, 255, 0.12);
-}
+
+/* Tinted at rest so the button stands off the modal surface without a border;
+   hover deepens the same tint. */
 .script-manager-create-btn {
-  background: transparent;
+  background: rgb(var(--success-text-rgb) / 0.1);
   border: none;
-  color: rgba(105, 214, 125, 0.78);
+  color: rgb(var(--success-text-rgb) / 0.9);
   font-size: 1rem;
   padding: 4px 8px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease;
+  border-radius: var(--ctl-r);
+  transition:
+    color 150ms ease,
+    background 150ms ease;
 }
+
 .script-manager-create-btn:hover {
-  color: #69d67d;
-  background: rgba(105, 214, 125, 0.14);
+  color: var(--success-text);
+  background: rgb(var(--success-text-rgb) / 0.2);
 }
-.script-manager-template-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: none;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 0.85rem;
-  padding: 5px 10px;
-  border-radius: 6px;
-  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
-}
-.script-manager-template-btn:hover {
-  color: #ffffff;
-  background: rgba(74, 163, 255, 0.12);
-}
+
 /* Colour swatch picker */
 .script-manager-swatch {
   width: 30px;
@@ -3217,1102 +2537,1135 @@ body.mode-edit .CLIENT_TILE_COG:focus-visible {
   border: 3px solid transparent;
   cursor: pointer;
   flex: 0 0 30px;
-  transition: transform 120ms ease, border-color 120ms ease;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
 }
+
 .script-manager-swatch:hover {
   transform: scale(1.15);
 }
+
 .script-manager-swatch.selected {
   border-color: #fff;
   transform: scale(1.1);
 }
-/* Floating textarea label fix */
-.script-manager-textarea-float textarea.form-control {
-  height: auto;
-  padding-top: 1.625rem;
-  padding-bottom: 0.625rem;
-}
-.script-manager-textarea-float label {
-  top: 0;
-}
-/* Colour dot in context menu script entries */
-.context-colour-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: 0 0 10px;
-  margin-right: 8px;
-  vertical-align: middle;
-  flex-shrink: 0;
+
+/* "No colour" swatch: an empty ring crossed by a diagonal slash. */
+.script-manager-swatch.group-colour-none {
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 1px),
+      rgba(255, 255, 255, 0.45) calc(50% - 1px),
+      rgba(255, 255, 255, 0.45) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
-/* ============================================================
-   ShowTrak Flow: view rail buttons, managers, group editor
-   ============================================================ */
-.app-side-icon-btn.active {
-  background: rgba(91, 141, 239, 0.25);
-  color: #fff;
-}
-
-/* Side-menu panels host the Queue / Flows / Show Settings managers. */
-.app-side-menu-panel {
-  height: 100%;
-  overflow: auto;
-  padding: 0;
-}
-
-/* View container */
-.sf-view {
-  margin: 0;
-  padding: 14px 14px 28px;
-  text-align: left;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.sf-view-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.sf-view-title {
-  margin: 0;
-  flex: 1;
-  font-weight: 600;
-}
-
-.sf-muted {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.85rem;
-}
-
-.sf-sm {
-  font-size: 0.8rem;
-}
-
-.sf-empty {
-  padding: 22px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.45);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-}
-
-.sf-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.sf-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  transition: background-color 120ms ease;
-}
-
-.sf-row:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.sf-row.dragging {
-  opacity: 0.45;
-}
-
-.sf-drag-handle {
-  cursor: grab;
-  color: rgba(255, 255, 255, 0.35);
-  flex: 0 0 auto;
-}
-
-.sf-row-label {
-  flex: 1;
-  font-weight: 500;
-  cursor: default;
-}
-
-.sf-flow-open {
+/* Script editor icon field preview swatch (clickable to open the picker) */
+.script-manager-icon-preview {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border: 0;
+  border-radius: var(--ctl-r);
+  background-color: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  font-size: 1.2rem;
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease;
 }
 
-.sf-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
+.script-manager-icon-preview:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+  transform: scale(1.05);
 }
 
-.sf-icon-btn {
-  background: transparent;
-  border: 0;
-  color: rgba(255, 255, 255, 0.65);
-  padding: 4px 7px;
-  border-radius: 7px;
-}
-
-.sf-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.sf-back {
-  background: transparent;
-  border: 0;
-  color: rgba(255, 255, 255, 0.7);
-  padding-left: 0;
-}
-
-.sf-back:hover {
-  color: #fff;
-}
-
-/* Group row specifics */
-.sf-group-colour {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  flex: 0 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.sf-group-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.55);
-  min-width: 34px;
-}
-
-.sf-group-time {
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.75);
-  min-width: 42px;
-}
-
-.sf-group-label {
-  flex: 1;
-  font-weight: 500;
-}
-
-.sf-group-flags {
-  display: inline-flex;
-  gap: 6px;
-  color: #f4c453;
-}
-
-.sf-group-notes {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.8rem;
-}
-
-.sf-flag-icon,
-.sf-flag-iconname {
-  flex: 0 0 auto;
-}
-
-.sf-flag-icon {
-  color: #f4c453;
-}
-
-.sf-flag-iconname {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.75rem;
-}
-
-.sf-settings-section .sf-view-title {
-  margin-bottom: 0;
-}
-
-.sf-ru-pin {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.sf-ru-admin {
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 0.7rem;
-  background: rgba(91, 141, 239, 0.28);
-  color: rgba(214, 229, 255, 0.95);
-  border: 1px solid rgba(91, 141, 239, 0.48);
-}
-
-.sf-ru-admin.sf-ru-admin--off {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.68);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-.sf-chat-room-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 62vh;
-  overflow: auto;
-}
-
-.sf-chat-room-card {
+/* Reusable icon picker grid + tiles */
+.icon-picker-grid {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.9);
-  text-align: left;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-auto-rows: 84px;
+  gap: 8px;
+  max-height: 52vh;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
+  align-content: start;
 }
 
-.sf-chat-room-card:hover {
-  border-color: rgba(91, 141, 239, 0.45);
-  background: rgba(91, 141, 239, 0.12);
-}
-
-.sf-chat-room-card.is-active {
-  border-color: rgba(91, 141, 239, 0.65);
-  background: rgba(91, 141, 239, 0.2);
-}
-
-.sf-chat-room-meta {
+.icon-picker-tile {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 4px;
+  border: 2px solid transparent;
+  border-radius: var(--inner-r);
+  background-color: var(--surface-ghost);
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
 }
 
-.sf-chat-room-label {
-  white-space: nowrap;
+.icon-picker-tile i {
+  font-size: 1.7rem;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.icon-picker-tile-label {
+  font-size: var(--fs-xs);
+  line-height: 1.1;
+  max-width: 100%;
+  text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.sf-chat-room-source {
-  font-size: 0.68rem;
-  color: rgba(255, 255, 255, 0.58);
-}
-
-.sf-chat-room-chevron {
-  justify-self: end;
-  color: rgba(255, 255, 255, 0.58);
-  line-height: 1;
-}
-
-.sf-chat-view {
-  padding-left: 10px;
-  padding-right: 10px;
-}
-
-.sf-chat-view-room {
-  height: 100%;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 10px;
-}
-
-.sf-chat-room-title {
-  text-align: right;
-}
-
-.sf-chat-main {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  height: auto;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.sf-chat-main-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.sf-chat-messages {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(8, 11, 18, 0.34);
-}
-
-.sf-chat-compose {
-  margin-top: auto;
-}
-
-.sf-chat-msg {
-  position: relative;
-  padding: 1px 0;
-}
-
-.sf-chat-msg.has-header {
-  margin-top: 8px;
-}
-
-.sf-chat-msg.has-header:first-child {
-  margin-top: 0;
-}
-
-.sf-chat-msg.is-continuation {
-  margin-top: 0;
-}
-
-.sf-chat-msg-head {
-  display: flex;
-  justify-content: flex-start;
-  gap: 8px;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.7);
-  margin-bottom: 2px;
-}
-
-.sf-chat-author {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-}
-
-.sf-chat-msg-body {
-  color: rgba(244, 248, 255, 0.95);
-  line-height: 1.25;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.sf-chat-time {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 24px;
-  padding: 2px 8px 2px 18px;
-  font-size: 0.68rem;
-  color: rgba(255, 255, 255, 0.54);
   white-space: nowrap;
-  border-radius: 999px 0 0 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(8, 11, 18, 0) 0%,
-    rgba(8, 11, 18, 0.38) 28%,
-    rgba(8, 11, 18, 0.72) 68%,
-    rgba(8, 11, 18, 0.9) 100%
-  );
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  opacity: 0;
-  transition: opacity 120ms ease;
-  pointer-events: none;
+  opacity: 0.75;
 }
 
-.sf-chat-msg:hover .sf-chat-time {
+.icon-picker-tile:hover {
+  background-color: var(--surface-ghost-hover);
+  transform: translateY(-1px);
+}
+
+.icon-picker-tile.selected {
+  border-color: #fff;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/05-5-web-mobile.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* ------------------------------------------------------------------------- */
+/* Web UI capability chrome                                                   */
+/* The shared renderer runs on both the Electron desktop app and the browser  */
+/* Web UI. `body.is-web` is set only on the browser surface (by web-main.ts). */
+/* ------------------------------------------------------------------------- */
+/* Web-only overlays are completely inert on the desktop. */
+body:not(.is-web) .web-overlay {
+  display: none !important;
+}
+
+/* Safari (desktop toolbar + mobile status bar) tints its chrome to the page's
+   root background colour, NOT to <meta name="theme-color"> (that only applies to
+   an installed PWA). With no colour set on html/body the root defaults to white,
+   so the logged-in toolbar reads white. The login overlay avoids this because it
+   is a fixed full-viewport dark element. Paint the web surface's root purple so
+   Safari samples the accent; the app's own dark gradient (#APPLICATION_CONTAINER)
+   still fills the content area on top of it. */
+body.is-web,
+html:has(body.is-web) {
+  background: #160f35 !important;
+}
+
+/* Desktop-only chrome hidden on the web: navbar/dragbar, the cogs (settings)
+   menu and the show file menu. Mode/alerts toggles stay visible as read-only state. */
+body.is-web .dragbar,
+body.is-web #SETTINGS_MENU_DROPDOWN,
+body.is-web #FILE_MENU_DROPDOWN {
+  display: none !important;
+}
+
+/* Web surface shows current SHOW/EDIT + ALERTS state, but cannot change it. */
+body.is-web .mode-group .st-segmented-toggle-btn:disabled,
+body.is-web #ALERT_ACTIONS_TOGGLE_BTN:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
   opacity: 1;
 }
 
-/* ---- Scenes main area ---- */
-.sf-view-main {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 10px 14px 48px;
-}
-
-.sf-scene-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 0;
-}
-
-/* Long, thin horizontal scene card */
-.sf-scene-card {
-  display: flex;
-  align-items: stretch;
-  gap: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  min-height: 64px;
-}
-
-.sf-scene-card.dragging {
-  opacity: 0.45;
-}
-
-.sf-scene-card.sf-scene-active {
-  box-shadow: none;
-}
-
-.sf-scene-left {
+.web-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 46%;
-  min-width: 0;
-}
-
-.sf-scene-headings {
-  display: flex;
-  flex-direction: column;
   justify-content: center;
-  min-width: 130px;
-  max-width: 220px;
+  padding: 24px;
+  /* Match the app shell backdrop: the same dark-indigo radial gradient. */
+  background: var(--app-bg-gradient);
 }
 
-.sf-scene-label {
-  display: inline-flex;
+.web-overlay-card {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  padding: 28px 24px;
+  border-radius: var(--panel-r);
+  background: var(--surface-2);
+  border: 0;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  color: #f2f4f7;
+  text-align: center;
+}
+
+.web-login-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+}
+
+.web-overlay-title {
+  font-size: 1.25rem;
   font-weight: 600;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.sf-scene-icon-badge {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  display: inline-flex;
+.web-overlay-text {
+  font-size: var(--fs-lg);
+  color: #aab2bd;
+}
+
+.web-login-error {
+  font-size: var(--fs-lg);
+  color: var(--danger-text);
+  width: 100%;
+  min-height: 1.1em;
+}
+
+/* -------------------------------------------------------------------------
+   Web passcode screen: dot indicators + numeric keypad
+   ------------------------------------------------------------------------- */
+/* The login screen sits directly on the overlay's purple gradient: no card
+   backdrop, border, or shadow (unlike the loading / disabled overlays). */
+.web-login-card {
+  width: min(320px, 100%);
+  gap: 16px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 24px;
+}
+
+.web-pin-dots {
+  display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 30px;
-  margin-right: 2px;
-  color: var(--scene-colour, #1e88e5);
-  background: rgba(255, 255, 255, 0.1);
-  background: color-mix(in srgb, var(--scene-colour, #1e88e5) 22%, transparent);
+  gap: 12px;
+  min-height: 16px;
+  margin: 4px 0 2px;
 }
 
-.sf-scene-icon-badge i {
-  font-size: 0.86rem;
-  line-height: 1;
+.web-pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  transition:
+    transform 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease;
 }
 
-.sf-scene-duration {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: 0.86rem;
-  color: rgba(255, 255, 255, 0.5);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  width: 50px;
-  position: absolute;
-  right: 0;
-  top: 0;
+.web-pin-dot.is-filled {
+  background: #f2f4f7;
+  border-color: #f2f4f7;
+  transform: scale(1.05);
 }
 
-.sf-scene-track-wrap {
-  position: relative;
-  padding-right: 56px;
+/* Placeholder ring shown when no digits have been entered yet. */
+.web-pin-dots.is-empty .web-pin-dot {
+  animation: none;
 }
 
-.sf-scene-track {
-  position: relative;
-  flex: 1;
-  height: 7px;
-  align-self: center;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: visible;
-}
-
-.sf-scene-fill {
-  height: 100%;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.sf-milestone {
-  position: absolute;
-  top: -3px;
-  width: 3px;
-  height: 16px;
-  border-radius: 2px;
-  transform: translateX(-50%);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
-}
-
-.sf-scene-milestone-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.web-pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  width: 100%;
   margin-top: 4px;
 }
 
-.sf-milestone-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.sf-milestone-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-/* Group(s) within a scene take ~half the card width */
-.sf-scene-groups {
-  flex: 1 1 50%;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.sf-scene-empty-slot {
-  width: 100%;
-  min-height: 36px;
+.web-pin-key {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f2f4f7;
+  font-size: 1.35rem;
+  font-weight: 500;
+  aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 0.76rem;
-  letter-spacing: 0.01em;
-  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Disable double-tap-to-zoom on the keys (mobile): a fast second tap should
+     enter another digit, not zoom the viewport. */
+  touch-action: manipulation;
+  transition:
+    background-color 0.12s ease,
+    transform 0.06s ease,
+    border-color 0.12s ease;
 }
 
-.sf-scene-group {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 280px;
-  min-width: 220px;
-  padding: 4px 8px 4px 12px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.06);
-  max-width: 100%;
-}
-
-.sf-scene-group::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 4px;
-  height: 60%;
-  transform: translate(-50%, -50%);
-  border-radius: 999px;
-  background: var(--g-colour, #5b8def);
-}
-
-.sf-sg-main {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.sf-sg-time {
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.64);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.sf-sg-label {
-  font-weight: 500;
-  font-size: 0.82rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: none;
-  min-width: 0;
-}
-
-.sf-sg-flags {
-  display: inline-flex;
-  gap: 5px;
-  color: #f4c453;
-}
-
-.sf-sg-chat {
-  background: transparent;
-  border: 0;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.78rem;
-  padding: 2px 5px;
-  border-radius: 6px;
-  position: relative;
-}
-
-.sf-sg-chat.has-unread {
-  color: #5b8def;
-}
-
-.sf-sg-chat:hover {
+.web-pin-key:hover {
   background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.web-pin-key:active {
+  transform: scale(0.94);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.web-pin-key:focus-visible {
+  outline: 2px solid rgba(140, 120, 255, 0.8);
+  outline-offset: 2px;
+}
+
+/* Icon keys (backspace) share the number-key surface; only the glyph is a touch
+   smaller than the digits. */
+.web-pin-key-icon {
+  font-size: 1.1rem;
+}
+
+.web-pin-key-enter {
+  color: #ffffff;
+  background: linear-gradient(180deg, #6d5bd0, #5942b8);
+  border-color: var(--border-default);
+}
+
+.web-pin-key-enter:hover {
+  background: linear-gradient(180deg, #7a68dd, #6650c8);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.web-pin-key-enter:active {
+  background: linear-gradient(180deg, #5942b8, #4a37a0);
+}
+
+/* =========================================================================
+   Mobile / narrow-viewport layout (body.mobile-view)
+   -------------------------------------------------------------------------
+   `body.mobile-view` is toggled from JS (see InitMobileView in 02-mode.ts) in
+   lockstep with the `(max-width: 768px)` media query, and mobile is *locked* to
+   compact mode, so `body.compact-mode` is always present too and the compact
+   tile/font styling is inherited as-is (no re-declaration needed, which keeps
+   the sizing identical to a normal compact toggle).
+
+   The mobile-only structural changes are:
+     - a single full-width column of groups,
+     - each group's title reflowed into a horizontal header ABOVE its clients
+       (normally a thin vertical rail to the left, hidden in compact mode),
+     - hidden mode/alert/compact toggles,
+     - a taller, more touch-friendly bottom bar with larger buttons,
+     - left-aligned selection status.
+   ========================================================================= */
+@media (max-width: 768px) {
+  /* --- Taller, touch-friendly bottom bar --- */
+  /* Installed as a PWA (viewport-fit=cover) the page extends under the rounded
+       screen corners / home indicator, which clipped the bar's icon and
+       "N Targets Selected" text. Grow the bar by the device's safe-area inset and
+       pad its content up above the unsafe region. */
+  :root {
+    --bottom-bar-height-mobile: 60px;
+    --bottom-bar-total-mobile: calc(
+      var(--bottom-bar-height-mobile) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+/* Extracted from ShowTrak Server's src/UI/css/parts/07-1-list-view-layout.css: only the rules
+   the Flow markup uses (scripts/sync-server-css.js). Edit Server's copy and
+   re-run the sync, rather than editing these by hand. */
+
+/* --- The fade between the tile layouts and the table --------------------- */
+#APPLICATION_CONTENT {
+  transition: opacity 200ms ease;
+}
+/* =========================================================================
+   ShowTrak Flow
+   -------------------------------------------------------------------------
+   Everything here is Flow's own: the side rail and its panels, the scenes, the
+   chat, the editors' few extra fields and the Web UI page. It follows ShowTrak
+   Server's design rules and uses only the design tokens in 01-base.css
+   (colours, surfaces, radii, type scale); the parts before this file are
+   extracted from Server by scripts/sync-server-css.js and are not edited here.
+   ========================================================================= */
+
+/* --- Flow palette -----------------------------------------------------------
+   Flow swaps Server's purple surfaces for neutral dark greys, as ShowTrak
+   Timers does, with the green of its own icon as the accent, so the apps are
+   told apart at a glance. Only the hue-carrying tokens are overridden (same
+   lightness steps as Server's); the status, semantic and text colours are
+   shared. This file loads after the synced parts, so these win, and the sync
+   never touches it. The splash window and the Web UI's theme-color hard-code
+   the two background stops to match. */
+:root {
+  --accent-rgb: 34 150 44;
+
+  --surface-0-rgb: 14 14 15;
+  --surface-1-rgb: 30 30 32;
+  --surface-2-rgb: 38 38 40;
+  --surface-3-rgb: 52 52 55;
+
+  --field-bg: rgb(50 50 53);
+  --field-bg-hover: rgb(58 58 62);
+  --field-bg-focus: rgb(62 68 63);
+  --field-bg-disabled: rgb(40 40 42);
+  --field-bg-invalid: rgb(72 30 30);
+
+  --st-check-on-fill: rgba(27, 190, 40, 0.3);
+  --st-check-on: #2fbf3a;
+  --st-check-focus: 0 0 0 2px rgba(27, 190, 40, 0.18);
+
+  --rail-width: 44px;
+  --side-panel-width: 360px;
+}
+
+/* --- Edit mode --------------------------------------------------------------
+   Controls that change what the show is made of, rather than run it. */
+.edit-only {
+  display: none !important;
+}
+
+body.mode-edit .edit-only {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* --- The rail and its panel ---------------------------------------------------
+   One surface down the left edge, like the bars above and below it: the rail of
+   buttons, and beside it the open panel, which the scenes make room for. */
+#APP_SIDEBAR_RAIL,
+#APP_SIDE_MENU {
+  position: fixed;
+  top: 2rem;
+  bottom: var(--bottom-bar-height);
+  background: var(--surface-2);
+  z-index: var(--z-sticky);
+}
+
+body.macos-native-fullscreen #APP_SIDEBAR_RAIL,
+body.macos-native-fullscreen #APP_SIDE_MENU {
+  top: 0;
+}
+
+#APP_SIDEBAR_RAIL {
+  left: 0;
+  width: var(--rail-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+}
+
+.app-side-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--item-r);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-side-icon-btn:hover {
+  background: var(--surface-ghost-hover);
   color: #fff;
 }
 
-.sf-sg-notes {
-  display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 50;
-  width: 260px;
-  padding: 8px;
-  border-radius: 10px;
-  background: #1b1730;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-  text-align: left;
+.app-side-icon-btn.is-active {
+  background: rgb(var(--accent-rgb) / 0.35);
+  color: #fff;
 }
 
-.sf-scene-group.notes-open .sf-sg-notes {
+.app-side-icon-btn:focus-visible,
+.flow-icon-btn:focus-visible,
+.side-row-open:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.9);
+  outline-offset: 1px;
+}
+
+#APP_SIDE_MENU {
+  left: var(--rail-width);
+  width: min(var(--side-panel-width), calc(100vw - var(--rail-width)));
+  display: none;
+}
+
+body.app-side-open #APP_SIDE_MENU {
   display: block;
 }
 
-.sf-sg-note {
-  padding: 6px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.05);
-  margin-bottom: 5px;
-  font-size: 0.8rem;
+/* The id outranks Server's own width for the container. */
+#APPLICATION_CONTAINER {
+  left: var(--rail-width);
+  width: calc(100% - var(--rail-width));
 }
 
-.sf-sg-note:last-child {
-  margin-bottom: 0;
+body.app-side-open #APPLICATION_CONTAINER {
+  left: calc(var(--rail-width) + var(--side-panel-width));
+  width: calc(100% - var(--rail-width) - var(--side-panel-width));
 }
 
-.sf-sg-note-meta {
-  color: rgba(255, 255, 255, 0.4);
-  font-size: 0.7rem;
-  margin-top: 2px;
+/* Too narrow for both side by side: the panel lies over the scenes. */
+@media (max-width: 820px) {
+  body.app-side-open #APPLICATION_CONTAINER {
+    left: var(--rail-width);
+    width: calc(100% - var(--rail-width));
+  }
+
+  #APP_SIDE_MENU {
+    box-shadow: 12px 0 32px rgb(0 0 0 / 0.45);
+  }
 }
 
-.sf-scene-actions,
-.sf-sg-actions {
+.app-side-panel:not([hidden]),
+.app-side-view:not(.d-none) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.app-side-panel {
+  padding: 0.5rem var(--panel-pad) var(--panel-pad) 0.5rem;
+  /* Controls sit straight in the panel's padding. */
+  --ctl-r: var(--inner-r);
+}
+
+.app-side-head {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.5rem;
+  min-height: 32px;
 }
 
-.sf-scene-actions {
-  align-self: center;
-  width: 64px;
-  justify-content: flex-end;
-  flex: 0 0 64px;
+.app-side-title,
+.app-side-subtitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
 }
 
-/* Edit mode can show chat + start + duplicate + edit + delete, so reserve enough width
-   and trim neighboring columns to avoid button compression. */
-body.mode-edit .sf-scene-actions {
-  width: 166px;
-  flex: 0 0 166px;
+.app-side-title {
+  font-size: 1rem;
 }
 
-body.mode-edit .sf-scene-left {
-  flex: 1 1 46%;
+.app-side-subtitle {
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
 }
 
-body.mode-edit .sf-scene-groups {
-  flex: 1 1 44%;
+.app-side-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-body.mode-edit .sf-scene-group {
-  flex-basis: 240px;
-  min-width: 190px;
+.app-side-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.sf-scene-actions .sf-icon-btn,
-.sf-sg-actions .sf-icon-btn {
-  width: 30px;
-  height: 30px;
+/* --- Rows of a panel ------------------------------------------------------- */
+.side-row {
+  --ctl-r: var(--item-r);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  min-width: 0;
+  transition: background-color 140ms ease;
+}
+
+.side-row:hover {
+  background-color: var(--surface-ghost-hover) !important;
+}
+
+.side-row-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.94);
-}
-
-.sf-scene-start {
-  background: rgba(46, 171, 98, 0.24);
-  color: #44d07f;
-}
-
-.sf-scene-start:hover {
-  background: rgba(46, 171, 98, 0.36);
-  color: #69dd98;
-}
-
-.sf-scene-chat {
-  background: rgba(75, 153, 255, 0.24);
-  color: #69a8ff;
-}
-
-.sf-scene-chat:hover {
-  background: rgba(75, 153, 255, 0.36);
-  color: #8ebcff;
-}
-
-.sf-scene-duplicate {
-  background: rgba(89, 144, 255, 0.24);
-  color: #81b3ff;
-}
-
-.sf-scene-duplicate:hover {
-  background: rgba(89, 144, 255, 0.38);
-  color: #a3c8ff;
-}
-
-.sf-scene-edit {
-  background: rgba(240, 148, 52, 0.24);
-  color: #ffaf4d;
-}
-
-.sf-scene-edit:hover {
-  background: rgba(240, 148, 52, 0.36);
-  color: #ffc171;
-}
-
-.sf-scene-delete {
-  background: rgba(211, 83, 83, 0.24);
-  color: #ff8080;
-}
-
-.sf-scene-delete:hover {
-  background: rgba(211, 83, 83, 0.38);
-  color: #ff9a9a;
-}
-
-.sf-sg-edit {
-  background: rgba(240, 148, 52, 0.24);
-  color: #ffaf4d;
-}
-
-.sf-sg-edit:hover {
-  background: rgba(240, 148, 52, 0.36);
-  color: #ffc171;
-}
-
-/* Completed groups strip */
-.sf-done-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 18px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(255, 255, 255, 0.1);
-}
-
-.sf-done-strip .sf-scene-group {
-  opacity: 0.55;
-}
-
-/* Edit/Show mode gating */
-.sf-edit-only {
-  display: none !important;
-}
-
-body.mode-edit .sf-edit-only {
-  display: inline-flex !important;
-}
-
-.sf-show-only {
-  display: inline-flex;
-}
-
-body.mode-edit .sf-show-only {
-  display: none !important;
-}
-
-body.mode-edit .sf-show-only.sf-show-in-edit {
-  display: inline-flex !important;
-}
-
-/* Milestone editor rows */
-.sf-milestone-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.sf-milestone-row .sf-ms-colour-select {
-  flex: 0 0 170px;
-  min-width: 0;
-}
-
-.sf-milestone-row .sf-ms-offset {
-  flex: 0 0 110px;
-  min-width: 0;
-}
-
-.sf-milestone-row .sf-ms-label {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Editor overlay */
-.sf-editor-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200000;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(6, 5, 14, 0.55);
-  backdrop-filter: blur(2px);
-}
-
-.sf-editor-overlay.open {
-  display: flex;
-}
-
-.sf-editor-panel {
-  width: min(540px, calc(100vw - 40px));
-  max-height: calc(100vh - 80px);
-  display: flex;
-  flex-direction: column;
-  background: #161228;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  color: rgba(255, 255, 255, 0.92);
-  overflow: hidden;
-}
-
-.sf-editor-panel.sf-editor-panel--flag {
-  width: min(760px, calc(100vw - 30px));
-  max-height: calc(100vh - 28px);
-}
-
-.sf-editor-header,
-.sf-editor-footer {
-  display: flex;
-  align-items: center;
-  padding: 14px 18px;
-}
-
-.sf-editor-header {
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sf-editor-footer {
-  justify-content: flex-end;
-  gap: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sf-editor-body {
-  padding: 16px 18px;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sf-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sf-field > label {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.sf-required {
-  color: #ff6b6b;
-}
-
-.sf-field-row {
-  display: flex;
-  gap: 12px;
-}
-
-.sf-field-row .sf-field {
-  flex: 1;
-}
-
-.sf-field-colour {
-  flex: 0 0 150px;
-}
-
-.sf-colour-input {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sf-colour-input input[type='color'] {
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
+  border-radius: var(--item-r);
   background: transparent;
-}
-
-.sf-flag-preview {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4c453;
-  flex: 0 0 38px;
-}
-
-/* Reusable Bootstrap icon picker */
-.st-icon-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.st-icon-picker-trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.st-icon-picker-panel {
-  position: relative;
-  border-radius: 10px;
-  background: #1b1730;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  padding: 8px;
-}
-
-.st-icon-picker-search-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.st-icon-picker-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
-  gap: 6px;
-  max-height: min(46vh, 420px);
-  overflow: auto;
-  padding-right: 2px;
-}
-
-.st-icon-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.88);
-  padding: 6px 8px;
+  color: inherit;
   text-align: left;
 }
 
-.st-icon-item:hover {
-  background: rgba(91, 141, 239, 0.22);
-  border-color: rgba(91, 141, 239, 0.5);
+.side-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.st-icon-item i {
-  color: #f4c453;
+.side-row .badge {
   flex: 0 0 auto;
 }
 
-.st-icon-item span {
-  font-size: 0.78rem;
+.dragging {
+  opacity: 0.45;
+}
+
+/* Server outlines its icon badges; here the tint alone is enough. */
+.script-manager-item-icon {
+  border: 0;
+}
+
+.side-row .script-manager-item-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 0.95rem;
+}
+
+.flow-colour-dot {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--surface-ghost-active);
+}
+
+/* A small, bare icon button inside a row or a scene. */
+.flow-icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: var(--item-r);
+  background: var(--surface-ghost);
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+  line-height: 1;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.flow-icon-btn:hover {
+  background: var(--surface-ghost-active);
+  color: #fff;
+}
+
+.flow-icon-btn.is-start {
+  color: var(--success-text);
+}
+
+/* --- Scenes ------------------------------------------------------------------
+   Each scene is one long, thin card: its name and progress on the left, the
+   groups in it across the other half, its controls at the end. The cards share
+   the list's columns, so the groups line up whatever controls a scene has. */
+#SCENE_VIEW {
+  container-type: inline-size;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.flow-scene-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem 0.75rem;
+}
+
+.flow-scene {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.flow-scene-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.flow-scene-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.flow-scene-label {
+  font-weight: 600;
+}
+
+/* The bar is scaled rather than resized, so a repaint never lays the page out. */
+.flow-scene-timer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.flow-scene-track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.12);
+}
+
+.flow-scene-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.85);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.flow-milestone {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+}
+
+.flow-scene-remaining {
+  min-width: 2.75rem;
+  text-align: right;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-scene-timer.is-ended .flow-scene-remaining {
+  color: var(--text-muted);
+}
+
+.flow-milestone-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.flow-milestone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flow-milestone-chip .flow-colour-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.flow-scene-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  align-content: center;
+  min-width: 0;
+  min-height: 36px;
+  border-radius: var(--item-r);
+  transition: background-color 120ms ease;
+}
+
+.flow-scene-groups.is-drop-target {
+  background: rgb(var(--accent-rgb) / 0.3);
+}
+
+.flow-scene-empty {
+  padding: 0 0.5rem;
+}
+
+.flow-scene-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+/* A narrow window: the groups go under the scene's name. */
+@container (max-width: 640px) {
+  .flow-scene-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .flow-scene-groups {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Groups ---------------------------------------------------------------- */
+.flow-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.25rem 0.6rem;
+  border-radius: var(--item-r);
+  background: color-mix(in srgb, var(--group-colour, #fff) 22%, transparent);
+}
+
+.flow-group:not([style]) {
+  background: var(--surface-ghost-hover);
+}
+
+.flow-group[draggable='true'] {
+  cursor: grab;
+}
+
+.flow-group .flow-icon-btn {
+  background: transparent;
+}
+
+.flow-group .flow-icon-btn:hover {
+  background: rgb(0 0 0 / 0.25);
+}
+
+.flow-group-time {
+  flex: 0 0 auto;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.flow-group-label {
+  flex: 1 1 4rem;
+  min-width: 0;
+}
+
+.flow-group-flags {
+  flex: 0 0 auto;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.flow-group-note-count {
+  flex: 0 0 auto;
+}
+
+.flow-group-notes-btn.has-unread {
+  color: var(--warning-text);
+}
+
+.flow-group-notes {
+  flex: 1 0 100%;
+  padding-right: 0.35rem;
+  padding-bottom: 0.25rem;
+}
+
+.flow-group-note {
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-xs);
+  background: rgb(0 0 0 / 0.2);
+  overflow-wrap: anywhere;
+}
+
+.flow-completed {
+  margin-top: 0.75rem;
+}
+
+.flow-completed-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+/* --- Empty state ----------------------------------------------------------- */
+.flow-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 1rem;
+}
+
+.flow-empty-card {
+  max-width: 520px;
+  padding: var(--panel-pad);
+  border-radius: var(--inner-r);
+}
+
+.flow-empty-logo {
+  width: 28px;
+  height: 28px;
+}
+
+/* --- Chat ------------------------------------------------------------------ */
+.flow-chat-author {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.flow-chat-message {
+  flex: 0 0 auto;
+}
+
+.flow-chat-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.flow-chat-time {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+/* --- Bottom bar ------------------------------------------------------------ */
+/* The + button (New Scene), matching Server's cog and show file buttons. */
+#MENU_NEW_SCENE.settings-btn {
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+#MENU_NEW_SCENE.settings-btn:hover {
+  color: #fff;
+}
+
+#MENU_NEW_SCENE.settings-btn .bi {
+  font-size: 18px;
+  line-height: 1;
+}
+
+#BOTTOM_BAR_STATUS {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.st-icon-empty {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 0.82rem;
-  padding: 8px;
+/* The open show file's name has unsaved changes. */
+#APPLICATION_NAVBAR_FILE.is-unsaved::after {
+  content: ' *';
 }
 
-.sf-editor-body .form-control,
-.sf-editor-body .form-select {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #fff;
+/* --- Editors and modals ------------------------------------------------ */
+.flow-editor-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 0.5rem;
 }
 
-.sf-editor-body .form-control::placeholder {
-  color: rgba(255, 255, 255, 0.35);
-}
-
-.sf-add-row {
-  display: flex;
-  gap: 8px;
-}
-
-.sf-notes-list,
-.sf-flags-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sf-note,
-.sf-flag-chip {
+.flow-editor-row,
+.flow-milestone-row {
+  --ctl-r: var(--item-r);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  gap: 0.5rem;
+  min-width: 0;
 }
 
-.sf-note-msg {
-  flex: 1;
+.flow-editor-row > .btn,
+.flow-milestone-row > .btn {
+  flex: 0 0 auto;
 }
 
-.sf-flag-chip > span:nth-child(2) {
-  flex: 1;
+.flow-editor-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.sf-flag-chip i {
-  color: #f4c453;
+.flow-milestone-row [data-field='time'] {
+  flex: 0 0 5rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.sf-flag-comment {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.8rem;
+.flow-milestone-row [data-field='label'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.flow-milestone-row [data-field='colour'] {
+  flex: 0 0 7.5rem;
+}
+
+.flow-colour-input {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--item-r);
+  background: transparent;
+  cursor: pointer;
+}
+
+.flow-colour-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.flow-colour-input::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--item-r);
+}
+
+#ITEM_EDITOR_HEX {
+  width: 6.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.setting-inline-control .btn {
+  flex: 0 0 auto;
+}
+
+.web-ui-qr svg {
+  width: 200px;
+  height: 200px;
+  border-radius: var(--item-r);
+}
+
+/* --- Web UI page --------------------------------------------------------------
+   A bar styled like the desktop title bar over a page that has nothing to show
+   yet. The page is Server's "web surface" (body.is-web), which brings Server's
+   passcode screen with it; Server paints that surface's root purple for Safari's
+   toolbar, so it is painted in the Flow palette here instead. */
+html:has(body.web-ui) {
+  background: rgb(var(--surface-0-rgb)) !important;
+}
+
+body.web-ui.is-web {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--app-bg-gradient) !important;
+  background-attachment: fixed !important;
+  color: var(--text-strong);
+}
+
+/* No rail on the page. */
+body.web-ui #APPLICATION_CONTAINER {
+  left: 0;
+  width: 100%;
+}
+
+/* Server's passcode Enter key hard-codes its purple; in the Flow accent. */
+body.web-ui .web-pin-key-enter {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--accent-rgb) / 0.95),
+    color-mix(in srgb, rgb(var(--accent-rgb)) 80%, black)
+  );
+}
+
+body.web-ui .web-pin-key-enter:hover {
+  background: linear-gradient(180deg, rgb(var(--accent-rgb)), rgb(var(--accent-rgb) / 0.85));
+}
+
+body.web-ui .web-pin-key-enter:active {
+  background: color-mix(in srgb, rgb(var(--accent-rgb)) 70%, black);
+}
+
+.web-ui-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+  background: rgb(var(--surface-2-rgb) / 0.99);
+  font-weight: 700;
+}
+
+.web-ui-bar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.web-ui-bar-brand img {
+  width: 20px;
+  height: 20px;
+}
+
+.web-ui-connection {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  padding: 0.15rem 0.6rem;
+}
+
+.web-ui-connection.is-online {
+  color: var(--success-text);
+  background: rgb(var(--success-text-rgb) / 0.12);
+}
+
+.web-ui-connection.is-offline {
+  color: var(--danger-text);
+  background: rgb(var(--danger-text-rgb) / 0.12);
+}
+
+.web-ui-container {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* --- Modal backdrop ---------------------------------------------------------
+   Server's backdrop dims the page to 40%, which squeezes the background
+   gradient's few dark grey levels into fewer still, drawn as wide visible
+   bands. A faint black grain in the backdrop's own transparency dithers them
+   away: it nudges each pixel by a fraction of a grey level at the final blend
+   (grain under the backdrop would be smoothed out by its blur). The grain
+   darkens a little on average, so the base dimming is eased to match. */
+.modal-backdrop {
+  background-color: rgb(var(--surface-0-rgb) / 0.57);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.5'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

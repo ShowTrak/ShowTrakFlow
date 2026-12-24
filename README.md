@@ -25,6 +25,7 @@ to know about it.
 - **Scenes**: follow each group through the show scene by scene, with progress bars and markers for key moments.
 - **Notes and flags**: tag groups with flags (birthdays, access needs, VIPs) and notes the whole team can see.
 - **Team chat**: chat rooms per scene and for the whole team.
+- **Safe updates**: Stable or Beta channel, and updates never restart the app mid-show.
 
 ## Part of ShowTrak
 
@@ -44,6 +45,8 @@ Questions, ideas or problems? Join the [ShowTrak Discord](https://discord.gg/DAC
 ## Licence
 
 ShowTrak Flow is free and open source under the [GNU AGPL-3.0](LICENSE).
+
+Building from source or contributing? See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 [badge-windows]: https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMy40NDkgOS43NSAyLjF2OS40NTFIMG0xMC45NDktOS42MDJMMjQgMHYxMS40SDEwLjk0OU0wIDEyLjZoOS43NXY5LjQ1MUwwIDIwLjY5OU0xMC45NDkgMTIuNkgyNFYyNGwtMTIuOS0xLjgwMSIvPjwvc3ZnPg%3D%3D
 [badge-macos]: https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white

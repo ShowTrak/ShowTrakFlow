@@ -1,0 +1,779 @@
+/* =========================================================================
+   ShowTrak Flow
+   -------------------------------------------------------------------------
+   Everything here is Flow's own: the side rail and its panels, the scenes, the
+   chat, the editors' few extra fields and the Web UI page. It follows ShowTrak
+   Server's design rules and uses only the design tokens in 01-base.css
+   (colours, surfaces, radii, type scale); the parts before this file are
+   extracted from Server by scripts/sync-server-css.js and are not edited here.
+   ========================================================================= */
+
+/* --- Flow palette -----------------------------------------------------------
+   Flow swaps Server's purple surfaces for neutral dark greys, as ShowTrak
+   Timers does, with the green of its own icon as the accent, so the apps are
+   told apart at a glance. Only the hue-carrying tokens are overridden (same
+   lightness steps as Server's); the status, semantic and text colours are
+   shared. This file loads after the synced parts, so these win, and the sync
+   never touches it. The splash window and the Web UI's theme-color hard-code
+   the two background stops to match. */
+:root {
+  --accent-rgb: 34 150 44;
+
+  --surface-0-rgb: 14 14 15;
+  --surface-1-rgb: 30 30 32;
+  --surface-2-rgb: 38 38 40;
+  --surface-3-rgb: 52 52 55;
+
+  --field-bg: rgb(50 50 53);
+  --field-bg-hover: rgb(58 58 62);
+  --field-bg-focus: rgb(62 68 63);
+  --field-bg-disabled: rgb(40 40 42);
+  --field-bg-invalid: rgb(72 30 30);
+
+  --st-check-on-fill: rgba(27, 190, 40, 0.3);
+  --st-check-on: #2fbf3a;
+  --st-check-focus: 0 0 0 2px rgba(27, 190, 40, 0.18);
+
+  --rail-width: 44px;
+  --side-panel-width: 360px;
+}
+
+/* --- Edit mode --------------------------------------------------------------
+   Controls that change what the show is made of, rather than run it. */
+.edit-only {
+  display: none !important;
+}
+
+body.mode-edit .edit-only {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* --- The rail and its panel ---------------------------------------------------
+   One surface down the left edge, like the bars above and below it: the rail of
+   buttons, and beside it the open panel, which the scenes make room for. */
+#APP_SIDEBAR_RAIL,
+#APP_SIDE_MENU {
+  position: fixed;
+  top: 2rem;
+  bottom: var(--bottom-bar-height);
+  background: var(--surface-2);
+  z-index: var(--z-sticky);
+}
+
+body.macos-native-fullscreen #APP_SIDEBAR_RAIL,
+body.macos-native-fullscreen #APP_SIDE_MENU {
+  top: 0;
+}
+
+#APP_SIDEBAR_RAIL {
+  left: 0;
+  width: var(--rail-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+}
+
+.app-side-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--item-r);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-side-icon-btn:hover {
+  background: var(--surface-ghost-hover);
+  color: #fff;
+}
+
+.app-side-icon-btn.is-active {
+  background: rgb(var(--accent-rgb) / 0.35);
+  color: #fff;
+}
+
+.app-side-icon-btn:focus-visible,
+.flow-icon-btn:focus-visible,
+.side-row-open:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.9);
+  outline-offset: 1px;
+}
+
+#APP_SIDE_MENU {
+  left: var(--rail-width);
+  width: min(var(--side-panel-width), calc(100vw - var(--rail-width)));
+  display: none;
+}
+
+body.app-side-open #APP_SIDE_MENU {
+  display: block;
+}
+
+/* The id outranks Server's own width for the container. */
+#APPLICATION_CONTAINER {
+  left: var(--rail-width);
+  width: calc(100% - var(--rail-width));
+}
+
+body.app-side-open #APPLICATION_CONTAINER {
+  left: calc(var(--rail-width) + var(--side-panel-width));
+  width: calc(100% - var(--rail-width) - var(--side-panel-width));
+}
+
+/* Too narrow for both side by side: the panel lies over the scenes. */
+@media (max-width: 820px) {
+  body.app-side-open #APPLICATION_CONTAINER {
+    left: var(--rail-width);
+    width: calc(100% - var(--rail-width));
+  }
+
+  #APP_SIDE_MENU {
+    box-shadow: 12px 0 32px rgb(0 0 0 / 0.45);
+  }
+}
+
+.app-side-panel:not([hidden]),
+.app-side-view:not(.d-none) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.app-side-panel {
+  padding: 0.5rem var(--panel-pad) var(--panel-pad) 0.5rem;
+  /* Controls sit straight in the panel's padding. */
+  --ctl-r: var(--inner-r);
+}
+
+.app-side-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 32px;
+}
+
+.app-side-title,
+.app-side-subtitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.app-side-title {
+  font-size: 1rem;
+}
+
+.app-side-subtitle {
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+}
+
+.app-side-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.app-side-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* --- Rows of a panel ------------------------------------------------------- */
+.side-row {
+  --ctl-r: var(--item-r);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  min-width: 0;
+  transition: background-color 140ms ease;
+}
+
+.side-row:hover {
+  background-color: var(--surface-ghost-hover) !important;
+}
+
+.side-row-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--item-r);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.side-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.side-row .badge {
+  flex: 0 0 auto;
+}
+
+.dragging {
+  opacity: 0.45;
+}
+
+/* Server outlines its icon badges; here the tint alone is enough. */
+.script-manager-item-icon {
+  border: 0;
+}
+
+.side-row .script-manager-item-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 0.95rem;
+}
+
+.flow-colour-dot {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--surface-ghost-active);
+}
+
+/* A small, bare icon button inside a row or a scene. */
+.flow-icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: var(--item-r);
+  background: var(--surface-ghost);
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+  line-height: 1;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.flow-icon-btn:hover {
+  background: var(--surface-ghost-active);
+  color: #fff;
+}
+
+.flow-icon-btn.is-start {
+  color: var(--success-text);
+}
+
+/* --- Scenes ------------------------------------------------------------------
+   Each scene is one long, thin card: its name and progress on the left, the
+   groups in it across the other half, its controls at the end. The cards share
+   the list's columns, so the groups line up whatever controls a scene has. */
+#SCENE_VIEW {
+  container-type: inline-size;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.flow-scene-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem 0.75rem;
+}
+
+.flow-scene {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.flow-scene-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.flow-scene-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.flow-scene-label {
+  font-weight: 600;
+}
+
+/* The bar is scaled rather than resized, so a repaint never lays the page out. */
+.flow-scene-timer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.flow-scene-track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.12);
+}
+
+.flow-scene-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.85);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.flow-milestone {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+}
+
+.flow-scene-remaining {
+  min-width: 2.75rem;
+  text-align: right;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-scene-timer.is-ended .flow-scene-remaining {
+  color: var(--text-muted);
+}
+
+.flow-milestone-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.flow-milestone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flow-milestone-chip .flow-colour-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.flow-scene-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  align-content: center;
+  min-width: 0;
+  min-height: 36px;
+  border-radius: var(--item-r);
+  transition: background-color 120ms ease;
+}
+
+.flow-scene-groups.is-drop-target {
+  background: rgb(var(--accent-rgb) / 0.3);
+}
+
+.flow-scene-empty {
+  padding: 0 0.5rem;
+}
+
+.flow-scene-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+/* A narrow window: the groups go under the scene's name. */
+@container (max-width: 640px) {
+  .flow-scene-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .flow-scene-groups {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Groups ---------------------------------------------------------------- */
+.flow-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.25rem 0.6rem;
+  border-radius: var(--item-r);
+  background: color-mix(in srgb, var(--group-colour, #fff) 22%, transparent);
+}
+
+.flow-group:not([style]) {
+  background: var(--surface-ghost-hover);
+}
+
+.flow-group[draggable='true'] {
+  cursor: grab;
+}
+
+.flow-group .flow-icon-btn {
+  background: transparent;
+}
+
+.flow-group .flow-icon-btn:hover {
+  background: rgb(0 0 0 / 0.25);
+}
+
+.flow-group-time {
+  flex: 0 0 auto;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.flow-group-label {
+  flex: 1 1 4rem;
+  min-width: 0;
+}
+
+.flow-group-flags {
+  flex: 0 0 auto;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.flow-group-note-count {
+  flex: 0 0 auto;
+}
+
+.flow-group-notes-btn.has-unread {
+  color: var(--warning-text);
+}
+
+.flow-group-notes {
+  flex: 1 0 100%;
+  padding-right: 0.35rem;
+  padding-bottom: 0.25rem;
+}
+
+.flow-group-note {
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-xs);
+  background: rgb(0 0 0 / 0.2);
+  overflow-wrap: anywhere;
+}
+
+.flow-completed {
+  margin-top: 0.75rem;
+}
+
+.flow-completed-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+/* --- Empty state ----------------------------------------------------------- */
+.flow-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 1rem;
+}
+
+.flow-empty-card {
+  max-width: 520px;
+  padding: var(--panel-pad);
+  border-radius: var(--inner-r);
+}
+
+.flow-empty-logo {
+  width: 28px;
+  height: 28px;
+}
+
+/* --- Chat ------------------------------------------------------------------ */
+.flow-chat-author {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.flow-chat-message {
+  flex: 0 0 auto;
+}
+
+.flow-chat-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.flow-chat-time {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+/* --- Bottom bar ------------------------------------------------------------ */
+/* The + button (New Scene), matching Server's cog and show file buttons. */
+#MENU_NEW_SCENE.settings-btn {
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+#MENU_NEW_SCENE.settings-btn:hover {
+  color: #fff;
+}
+
+#MENU_NEW_SCENE.settings-btn .bi {
+  font-size: 18px;
+  line-height: 1;
+}
+
+#BOTTOM_BAR_STATUS {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The open show file's name has unsaved changes. */
+#APPLICATION_NAVBAR_FILE.is-unsaved::after {
+  content: ' *';
+}
+
+/* --- Editors and modals ------------------------------------------------ */
+.flow-editor-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 0.5rem;
+}
+
+.flow-editor-row,
+.flow-milestone-row {
+  --ctl-r: var(--item-r);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.flow-editor-row > .btn,
+.flow-milestone-row > .btn {
+  flex: 0 0 auto;
+}
+
+.flow-editor-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flow-milestone-row [data-field='time'] {
+  flex: 0 0 5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-milestone-row [data-field='label'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.flow-milestone-row [data-field='colour'] {
+  flex: 0 0 7.5rem;
+}
+
+.flow-colour-input {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--item-r);
+  background: transparent;
+  cursor: pointer;
+}
+
+.flow-colour-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.flow-colour-input::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--item-r);
+}
+
+#ITEM_EDITOR_HEX {
+  width: 6.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.setting-inline-control .btn {
+  flex: 0 0 auto;
+}
+
+.web-ui-qr svg {
+  width: 200px;
+  height: 200px;
+  border-radius: var(--item-r);
+}
+
+/* --- Web UI page --------------------------------------------------------------
+   A bar styled like the desktop title bar over a page that has nothing to show
+   yet. The page is Server's "web surface" (body.is-web), which brings Server's
+   passcode screen with it; Server paints that surface's root purple for Safari's
+   toolbar, so it is painted in the Flow palette here instead. */
+html:has(body.web-ui) {
+  background: rgb(var(--surface-0-rgb)) !important;
+}
+
+body.web-ui.is-web {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--app-bg-gradient) !important;
+  background-attachment: fixed !important;
+  color: var(--text-strong);
+}
+
+/* No rail on the page. */
+body.web-ui #APPLICATION_CONTAINER {
+  left: 0;
+  width: 100%;
+}
+
+/* Server's passcode Enter key hard-codes its purple; in the Flow accent. */
+body.web-ui .web-pin-key-enter {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--accent-rgb) / 0.95),
+    color-mix(in srgb, rgb(var(--accent-rgb)) 80%, black)
+  );
+}
+
+body.web-ui .web-pin-key-enter:hover {
+  background: linear-gradient(180deg, rgb(var(--accent-rgb)), rgb(var(--accent-rgb) / 0.85));
+}
+
+body.web-ui .web-pin-key-enter:active {
+  background: color-mix(in srgb, rgb(var(--accent-rgb)) 70%, black);
+}
+
+.web-ui-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+  background: rgb(var(--surface-2-rgb) / 0.99);
+  font-weight: 700;
+}
+
+.web-ui-bar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.web-ui-bar-brand img {
+  width: 20px;
+  height: 20px;
+}
+
+.web-ui-connection {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  padding: 0.15rem 0.6rem;
+}
+
+.web-ui-connection.is-online {
+  color: var(--success-text);
+  background: rgb(var(--success-text-rgb) / 0.12);
+}
+
+.web-ui-connection.is-offline {
+  color: var(--danger-text);
+  background: rgb(var(--danger-text-rgb) / 0.12);
+}
+
+.web-ui-container {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* --- Modal backdrop ---------------------------------------------------------
+   Server's backdrop dims the page to 40%, which squeezes the background
+   gradient's few dark grey levels into fewer still, drawn as wide visible
+   bands. A faint black grain in the backdrop's own transparency dithers them
+   away: it nudges each pixel by a fraction of a grey level at the final blend
+   (grain under the backdrop would be smoothed out by its blur). The grain
+   darkens a little on average, so the base dimming is eased to match. */
+.modal-backdrop {
+  background-color: rgb(var(--surface-0-rgb) / 0.57);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.5'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
