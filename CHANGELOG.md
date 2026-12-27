@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [0.2.0-beta.2] - 2026-12-27
+
 ### Changed
 
 - Rounded corners are now squircles, in the window and the Web UI, as in the
@@ -53,4 +55,5 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
   such as Wake on LAN and script editing.
 
 [Unreleased]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.2.0-beta.1...HEAD
+[0.2.0-beta.2]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.1.1...v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.1.1...v0.2.0-beta.1
