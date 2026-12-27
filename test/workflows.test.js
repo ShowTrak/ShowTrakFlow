@@ -184,6 +184,18 @@ test('the Linux packages are checked, on each Linux runner, before they are uplo
 
 // --- build-and-draft-release.yml: pre-releases -------------------------------------
 
+test('the rpm has no file that another ShowTrak app has too, so Fedora installs them together', () => {
+  const Steps = steps(RELEASE_JOBS.get('make'));
+  const Position = (Text) => Steps.findIndex((S) => S.includes(Text));
+  // rpmbuild's build id links are the same in every Electron app.
+  const Setting = Position("echo '%_build_id_links none' > /etc/rpm/macros.showtrak");
+  assert.ok(Setting > Position('name: Install Linux packaging tools'));
+  assert.ok(Setting < Position('run: npm run make'), 'set before anything is packaged');
+  const Check = Position('name: Check that the rpm can be installed beside another ShowTrak app');
+  assert.ok(Check > Position('run: npm run make'));
+  assert.ok(Check < Position('uses: actions/upload-artifact@'), 'checked before it is uploaded');
+});
+
 test('a pre-release version is drafted as a GitHub pre-release', () => {
   const Release = RELEASE_JOBS.get('release');
   assert.match(
