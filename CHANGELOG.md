@@ -6,6 +6,12 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+### Changed
+
+- Rounded corners are now squircles, in the window and the Web UI, as in the
+  other ShowTrak apps. A browser that cannot draw them, such as Safari or
+  Firefox, shows the corners it did before.
+
 ## [0.2.0-beta.1] - 2026-12-24
 
 ### Added
