@@ -14,7 +14,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
   at the top right closes it. Its gaps are even, and the boxes and the changelog
   have no outlines.
 - Beta versions have their own icon, so you can tell them from a full release:
-  as the app's icon, on the loading screen and in the About window.
+  as the app's icon, on the loading screen and in the About window. It is in the
+  app's own colour, with a white grid.
 - The icon is rounded on every system. The Linux packages now install
   the app's own icon, where they used to install a general one.
 
