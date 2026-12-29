@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [0.2.0-beta.3] - 2026-12-29
+
+### Changed
+
+- Beta versions have their own icon, so you can tell them from a full release:
+  as the app's icon, on the loading screen and in the About window.
+- The icon is rounded on every system. The Linux packages now install
+  the app's own icon, where they used to install a general one.
+
 ## [0.2.0-beta.2] - 2026-12-27
 
 ### Changed
@@ -54,6 +63,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - The windows and settings left over from ShowTrak Server that did nothing here,
   such as Wake on LAN and script editing.
 
-[Unreleased]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.2.0-beta.2...HEAD
+[Unreleased]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.2.0-beta.3...HEAD
+[0.2.0-beta.3]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.2.0-beta.2...v0.2.0-beta.3
 [0.2.0-beta.2]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.2.0-beta.1...v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/ShowTrak/ShowTrakFlow/compare/v0.1.1...v0.2.0-beta.1
